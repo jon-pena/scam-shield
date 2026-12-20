@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1d4e89">
+  <title>Scam Shield</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <button id="back" class="back" hidden aria-label="Go back">‹ Back</button>
+    <h1>Scam Shield</h1>
+  </header>
+
+  <main>
+    <!-- Home -->
+    <section id="home" class="screen">
+      <p class="lead">Not sure about a message or a call? Ask here before you do anything.</p>
+      <button class="big primary" data-go="check">Is this a scam?</button>
+      <button class="big" data-go="safeword">Family safe word</button>
+      <button class="big" id="call-trusted-home">Call my trusted person</button>
+      <aside class="tip">
+        <h2>Tip of the week</h2>
+        <p id="tip-text"></p>
+      </aside>
+    </section>
+
+    <!-- Choose what to check -->
+    <section id="check" class="screen" hidden>
+      <h2>What do you want to check?</h2>
+      <button class="big" data-go="message">A text, email or pop-up</button>
+      <button class="big" data-go="call">A phone call</button>
+    </section>
+
+    <!-- Message check -->
+    <section id="message" class="screen" hidden>
+      <h2>Paste the message here</h2>
+      <p class="hint">Press and hold in the box, then tap <b>Paste</b>.</p>
+      <textarea id="message-text" rows="7" placeholder="Paste or type the message"></textarea>
+      <p class="or">or</p>
+      <label class="big file-label">
+        Add a screenshot
+        <input id="message-image" type="file" accept="image/*" hidden>
+      </label>
+      <p id="image-name" class="hint" hidden></p>
+      <button class="big primary" id="check-message">Check it</button>
+    </section>
+
+    <!-- Call check -->
+    <section id="call" class="screen" hidden>
+      <h2>Tell us about the call</h2>
+      <form id="call-form">
+        <fieldset data-q="Did they say they were family, a friend or a grandchild?">
+          <legend>Did they say they were family or a grandchild?</legend>
+          <label><input type="radio" name="q1" value="Yes"> Yes</label>
+          <label><input type="radio" name="q1" value="No"> No</label>
+        </fieldset>
+        <fieldset data-q="Did they ask for money, gift cards, a payment or a code?">
+          <legend>Did they ask for money, gift cards or a code?</legend>
+          <label><input type="radio" name="q2" value="Yes"> Yes</label>
+          <label><input type="radio" name="q2" value="No"> No</label>
+        </fieldset>
+        <fieldset data-q="Did they say it was urgent or that something bad would happen?">
+          <legend>Did they say it was urgent, or that something bad would happen?</legend>
+          <label><input type="radio" name="q3" value="Yes"> Yes</label>
+          <label><input type="radio" name="q3" value="No"> No</label>
+        </fieldset>
+        <fieldset data-q="Did they ask them to keep it secret?">
+          <legend>Did they ask you to keep it a secret?</legend>
+          <label><input type="radio" name="q4" value="Yes"> Yes</label>
+          <label><input type="radio" name="q4" value="No"> No</label>
+        </fieldset>
+        <fieldset data-q="Did they say they were from a bank, the government, or tech support (like Microsoft or Apple)?">
+          <legend>Did they say they were from a bank, the government or tech support?</legend>
+          <label><input type="radio" name="q5" value="Yes"> Yes</label>
+          <label><input type="radio" name="q5" value="No"> No</label>
+        </fieldset>
+        <label for="call-notes" class="hint">Anything else they said? (optional)</label>
+        <textarea id="call-notes" rows="3"></textarea>
+      </form>
+      <button class="big primary" id="check-call">Check it</button>
+    </section>
+
+    <!-- Waiting -->
+    <section id="waiting" class="screen" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <h2>Checking…</h2>
+      <p class="lead">This takes a few seconds.</p>
+    </section>
+
+    <!-- Result -->
+    <section id="result" class="screen" hidden>
+      <div id="verdict" class="verdict"></div>
+      <h2 id="result-headline"></h2>
+      <ul id="result-reasons"></ul>
+      <div class="next-step">
+        <h3>What to do</h3>
+        <p id="result-next"></p>
+      </div>
+      <button class="big" id="read-aloud">Read this out loud</button>
+      <button class="big primary" id="call-trusted-result">Call my trusted person</button>
+      <button class="big" data-go="home">Done</button>
+    </section>
+
+    <!-- Safe word -->
+    <section id="safeword" class="screen" hidden>
+      <h2>Family safe word</h2>
+      <p class="lead">Scammers can copy a loved one's voice. Pick a secret word with your family. If someone calls asking for help or money, ask for the word. No word, no money.</p>
+      <div id="safeword-show" hidden>
+        <p class="hint">Your safe word is:</p>
+        <p id="safeword-value" class="safeword"></p>
+        <button class="big" id="safeword-change">Change it</button>
+      </div>
+      <form id="safeword-form">
+        <label for="safeword-input" class="hint">Type your family's safe word</label>
+        <input id="safeword-input" type="text" autocomplete="off">
+        <button class="big primary" type="submit">Save safe word</button>
+      </form>
+      <p class="hint">Your safe word stays on this phone only.</p>
+    </section>
+
+    <!-- Trusted person setup -->
+    <section id="trusted" class="screen" hidden>
+      <h2>Your trusted person</h2>
+      <p class="lead">This is who you call when something seems wrong.</p>
+      <form id="trusted-form">
+        <label for="trusted-name" class="hint">Their name</label>
+        <input id="trusted-name" type="text" autocomplete="name">
+        <label for="trusted-phone" class="hint">Their phone number</label>
+        <input id="trusted-phone" type="tel" autocomplete="tel">
+        <button class="big primary" type="submit">Save</button>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <button class="link" data-go="trusted">Set up trusted person</button>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
