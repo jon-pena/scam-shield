@@ -45,3 +45,13 @@ test("validates input", () => {
   assert.ok(validateInput({ kind: "message", image: { mediaType: "application/pdf", data: "x" } }).error);
   assert.ok(validateInput({ kind: "call", callAnswers: {} }).value);
 });
+
+test("limits checks per person and per day", async () => {
+  const { createLimiter } = await import("../src/limits.js");
+  let t = 0;
+  const allow = createLimiter({ perIpPerHour: 2, perDay: 3, now: () => t });
+  assert.ok(allow("a")); assert.ok(allow("a")); assert.ok(!allow("a"));
+  assert.ok(allow("b")); assert.ok(!allow("c"));
+  t = 25 * 3600_000;
+  assert.ok(allow("a"));
+});

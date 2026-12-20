@@ -2,6 +2,7 @@ import express from "express";
 import Anthropic from "@anthropic-ai/sdk";
 import { createChecker, UNSURE_RESULT } from "./src/checker.js";
 import { demoCheck } from "./src/demo.js";
+import { createLimiter } from "./src/limits.js";
 
 const MAX_TEXT = 20_000;
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
@@ -20,14 +21,21 @@ export function validateInput(body) {
   return { value: { kind, text: text.trim(), image, callAnswers } };
 }
 
-export function createApp(checkMessage) {
+export function createApp(checkMessage, allow = createLimiter({
+  perIpPerHour: Number(process.env.CHECKS_PER_HOUR) || 30,
+  perDay: Number(process.env.CHECKS_PER_DAY) || 300,
+})) {
   const app = express();
+  app.set("trust proxy", 1); // hosting services put the app behind one proxy
   app.use(express.json({ limit: "8mb" }));
   app.use(express.static("public"));
 
   app.post("/api/check", async (req, res) => {
     const { value, error } = validateInput(req.body);
     if (error) return res.status(400).json({ error });
+    if (!allow(req.ip)) {
+      return res.status(429).json({ error: "Too many checks right now. Please wait a little and try again, or call your trusted person." });
+    }
     try {
       res.json(await checkMessage(value));
     } catch (err) {

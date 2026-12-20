@@ -27,3 +27,14 @@ Open http://localhost:3000. To try it on a phone, the server has to be reachable
 - `public/` is the app the user sees (plain HTML, CSS and JavaScript).
 - `server.js` serves the app and the `/api/check` endpoint, so the API key never reaches the phone.
 - `src/checker.js` asks Claude (`claude-opus-5-5`) for a verdict in a fixed JSON shape. If the model declines, the server-side fallback answers instead; if anything fails, the app shows a cautious "Be careful" answer, never "Looks safe".
+
+## Put it online (Render, free)
+
+1. Get a Claude API key: sign in at https://platform.claude.com, buy a small amount of credits under Billing (leave auto-reload off so spending can't grow past what you bought), then create a key under API keys.
+2. Sign in at https://render.com with GitHub and choose **New > Blueprint**. Pick this repo; Render reads `render.yaml`.
+3. Paste the API key when Render asks for `ANTHROPIC_API_KEY`, then deploy.
+4. Open the `onrender.com` link it gives you on the phone and use **Add to Home Screen**.
+
+The free plan sleeps after 15 minutes without visitors, so the first visit after a break takes about a minute to load.
+
+Built-in limits: 30 checks per hour per person and 300 per day in total. Change them with the `CHECKS_PER_HOUR` and `CHECKS_PER_DAY` settings.
