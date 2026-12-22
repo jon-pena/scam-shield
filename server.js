@@ -4,6 +4,7 @@ import { createChecker, UNSURE_RESULT } from "./src/checker.js";
 import { demoCheck, demoScan } from "./src/demo.js";
 import { createScanner, SCAN_FAILED } from "./src/scanner.js";
 import { cardPng } from "./src/card.js";
+import { noteFile } from "./src/note-file.js";
 import { createNotes } from "./src/notes.js";
 import { cleanName, noteWords } from "./src/words.js";
 import { createLimiter } from "./src/limits.js";
@@ -58,8 +59,8 @@ export function quickText(r) {
 
 const TOO_MANY = { error: "Too many checks right now. Please wait a little and try again, or call your trusted person." };
 
-// The iPhone shows the file's name as the title above the picture.
-const PICTURE_TITLE = "A note from Ollie";
+// The iPhone shows the file's name as the title above a picture or file.
+const NOTE_TITLE = "A note from Ollie";
 
 // Picture answers for when no check was made.
 const UNREADABLE = { ...UNSURE_RESULT, headline: "I couldn't read that picture.", next_step: "Take a new screenshot and try again. Until then, don't tap any links or send money." };
@@ -107,7 +108,8 @@ export function createApp({ checkMessage, scanImage }, allow = createLimiter({
   // every incoming text only speaks up when something is wrong.
   // With ?picture=1 the answer is a PNG of Ollie the owl instead, for the Quick Look action.
   // With ?page=1 the answer is the address of a page with the same note, for the Show Web Page action,
-  // which stays still on the screen. Both take
+  // which stays still on the screen. With ?file=1 it is that note as one HTML file, for Quick Look,
+  // which shows no web address. They all take
   // &name=Rose to greet the person and &trusted=Sarah to suggest who to call.
   app.post(
     "/api/quick-check",
@@ -121,9 +123,13 @@ export function createApp({ checkMessage, scanImage }, allow = createLimiter({
           // The id goes after the #, which browsers don't send, so it stays out of the hosting logs.
           return res.type("text").set("Cache-Control", "no-store").send(`${req.protocol}://${req.get("host")}/note.html#${notes.add(noteWords(result, people))}`);
         }
+        // The note as a file, for Quick Look, which shows its name instead of a web address.
+        if (req.query.file === "1") {
+          return res.type("html").set({ "Cache-Control": "no-store", "Content-Disposition": `attachment; filename="${NOTE_TITLE}.html"` }).send(noteFile(noteWords(result, people)));
+        }
         if (req.query.picture === "1") {
           try {
-            return res.type("png").set({ "Cache-Control": "no-store", "Content-Disposition": `inline; filename="${PICTURE_TITLE}.png"` }).send(cardPng(result, people));
+            return res.type("png").set({ "Cache-Control": "no-store", "Content-Disposition": `inline; filename="${NOTE_TITLE}.png"` }).send(cardPng(result, people));
           } catch (err) {
             logError(err); // the words still get through if the drawing fails
           }
