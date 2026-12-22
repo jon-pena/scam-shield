@@ -30,7 +30,6 @@ function showNote(note) {
     $(key).textContent = note[key];
     $(key).hidden = !note[key];
   }
-  if (!("speechSynthesis" in window)) $("read").remove();
   $("sheet").hidden = false;
   fit();
 }
@@ -49,13 +48,7 @@ function fit() {
   $("note").classList.add("long");
 }
 
-$("read").addEventListener("click", () => {
-  speechSynthesis.cancel();
-  const words = ["hello", "tag", "comfort", "next", "call", "headline", "ai"].map((id) => $(id).textContent).filter(Boolean);
-  const speech = new SpeechSynthesisUtterance(words.join(" ... "));
-  speech.rate = 0.9;
-  speechSynthesis.speak(speech);
-});
+setUpReader($("read"), () => ["hello", "tag", "comfort", "next", "call", "headline", "ai"].map((id) => $(id).textContent));
 
 addEventListener("resize", () => $("sheet").hidden || fit());
 Promise.all([loadNote(), document.fonts.ready]).then(([note]) => showNote(note));
