@@ -113,3 +113,14 @@ test("quick check reads text messages and stays quiet when safe", async () => {
     server.close();
   }
 });
+
+test("quick check also takes JSON {text}", async () => {
+  const { createApp } = await import("../server.js");
+  const seen = [];
+  const server = createApp({ checkMessage: async (i) => { seen.push(i); return { verdict: "be_careful", headline: "H.", reasons: [], next_step: "N." }; }, scanImage: async () => ({}) }).listen(0);
+  try {
+    const res = await fetch(`http://localhost:${server.address().port}/api/quick-check?quiet=1`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: "Your account is locked" }) });
+    assert.equal(await res.text(), "⚠️ BE CAREFUL: H.\nN.");
+    assert.equal(seen[0].text, "Your account is locked");
+  } finally { server.close(); }
+});

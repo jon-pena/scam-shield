@@ -75,7 +75,7 @@ export function createApp({ checkMessage, scanImage }, allow = createLimiter({
   });
 
   // For iPhone Shortcuts: the body is a screenshot (image/jpeg or image/png) or the words of a text
-  // message (text/plain). The answer is short plain text that fits in a notification or alert.
+  // message (text/plain, or JSON {"text": "..."}). The answer is short plain text that fits in a notification or alert.
   // With ?quiet=1 a message with no scam signs gets an empty answer, so an automation that checks
   // every incoming text only speaks up when something is wrong.
   app.post(
@@ -89,6 +89,8 @@ export function createApp({ checkMessage, scanImage }, allow = createLimiter({
         input = { kind: "message", text: "", image: { mediaType, data: req.body.toString("base64") } };
       } else if (typeof req.body === "string" && req.body.trim() && req.body.length <= MAX_TEXT) {
         input = { kind: "message", text: req.body.trim() };
+      } else if (typeof req.body?.text === "string" && req.body.text.trim() && req.body.text.length <= MAX_TEXT) {
+        input = { kind: "message", text: req.body.text.trim() }; // JSON {"text": "..."}, the easiest body to build in Shortcuts
       } else {
         return res.status(400).type("text").send("Scam Shield couldn't read that. Send a picture (JPEG or PNG) or the text of a message.");
       }
