@@ -335,25 +335,19 @@ function alertInlineHere(screen, message) {
 }
 
 // ---------- Read aloud ----------
-$("read-aloud").addEventListener("click", () => {
-  if (!("speechSynthesis" in window)) return;
-  speechSynthesis.cancel();
-  const parts = [
-    $("verdict").textContent,
-    $("result-headline").textContent,
-    ...[...$("result-reasons").children].map((li) => li.textContent),
-    "What to do. " + $("result-next").textContent,
-    $("result-comfort").textContent,
-  ];
-  const utterance = new SpeechSynthesisUtterance(parts.join(". "));
-  utterance.rate = 0.9;
-  speechSynthesis.speak(utterance);
-});
+setUpReader($("read-aloud"), () => [
+  $("verdict").textContent,
+  $("result-headline").textContent,
+  ...[...$("result-reasons").children].map((li) => li.textContent),
+  "What to do. " + $("result-next").textContent,
+  $("result-comfort").textContent,
+]);
 
 // ---------- Live scam scanner ----------
 const SCAN_LABELS = { ...VERDICT_LABELS, cant_read: "Can't read it" };
 const SCAN_MAX_SIDE = 1280; // keeps the picture within what Claude reads without resizing
 let camStream = null;
+let scanSpeech = null;
 
 async function startScanner() {
   resetScanner();
@@ -576,11 +570,12 @@ function highlightFinding(i) {
 $("scan-again").addEventListener("click", startScanner);
 $("scan-read").addEventListener("click", () => {
   if (!("speechSynthesis" in window)) return;
-  speechSynthesis.cancel();
+  if (speechSynthesis.speaking) speechSynthesis.cancel(); // Safari can drop speech right after a needless cancel
   const items = [...$("scan-findings").children].map((li) => li.textContent);
   const text = [$("badge-text").textContent, $("scan-headline").textContent, ...items, "What to do. " + $("scan-next").textContent].join(". ");
   const u = new SpeechSynthesisUtterance(text);
   u.rate = 0.9;
+  scanSpeech = u; // Safari can stop early if nothing holds on to it
   speechSynthesis.speak(u);
 });
 
