@@ -41,8 +41,16 @@ function logError(err) {
 
 const QUICK_LABELS = { likely_scam: "🚨 LIKELY SCAM", be_careful: "⚠️ BE CAREFUL", looks_safe: "✅ No scam signs found" };
 
+const AI_LABELS = {
+  likely_ai: "🤖 AI check: Likely made with AI.",
+  some_signs: "🤖 AI check: Some signs of AI.",
+  no_clear_signs: "🤖 AI check: No clear signs of AI (fakes can still look real).",
+};
+
 export function quickText(r) {
-  return `${QUICK_LABELS[r.verdict] || QUICK_LABELS.be_careful}: ${r.headline}\n${r.next_step}`;
+  const lines = [`${QUICK_LABELS[r.verdict] || QUICK_LABELS.be_careful}: ${r.headline}`, r.next_step];
+  if (r.ai && AI_LABELS[r.ai.verdict]) lines.push("", `${AI_LABELS[r.ai.verdict]} ${r.ai.reason}`);
+  return lines.join("\n");
 }
 
 const TOO_MANY = { error: "Too many checks right now. Please wait a little and try again, or call your trusted person." };

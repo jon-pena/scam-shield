@@ -185,6 +185,12 @@ fieldset input:checked + span::before { content: "✓"; position: absolute; left
 .reasons { margin: 0 0 1.4rem; padding: 0; list-style: none; }
 .reasons li { padding: 0.75rem 0; border-top: 1px solid var(--line); }
 
+.ai-check { margin-bottom: 1.4rem; padding: 1rem 1.1rem; background: var(--tint); border-radius: 1.1rem; }
+.ai-check h3 { margin-bottom: 0.25rem; font-size: 1rem; }
+.ai-check p { margin: 0; }
+.ai-check.likely_ai { background: #ffe6e6; }
+.ai-check.some_signs { background: #ffedd1; }
+
 /* ---------- Safe word and screenshots ---------- */
 .safeword { margin: 0.4rem 0 1rem; padding: 1.8rem 1rem; font-size: 1.9rem; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; color: var(--ink); background: var(--yellow); border-radius: 1.1rem; }
 .step-title { display: flex; align-items: center; gap: 0.6rem; }

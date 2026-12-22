@@ -124,3 +124,13 @@ test("quick check also takes JSON {text}", async () => {
     assert.equal(seen[0].text, "Your account is locked");
   } finally { server.close(); }
 });
+
+test("AI check is passed through and shown in quick answers", async () => {
+  const { quickText } = await import("../server.js");
+  const r = normalizeResult({ verdict: "likely_scam", headline: "H.", reasons: [], next_step: "N.", ai_content: { verdict: "likely_ai", reason: "It has an AI label." } });
+  assert.deepEqual(r.ai, { verdict: "likely_ai", reason: "It has an AI label." });
+  assert.equal(quickText(r), "🚨 LIKELY SCAM: H.\nN.\n\n🤖 AI check: Likely made with AI. It has an AI label.");
+  const plain = normalizeResult({ verdict: "looks_safe", headline: "H.", reasons: [], next_step: "N.", ai_content: { verdict: "not_applicable", reason: "No picture." } });
+  assert.equal(plain.ai, undefined);
+  assert.equal(quickText(plain), "✅ No scam signs found: H.\nN.");
+});
