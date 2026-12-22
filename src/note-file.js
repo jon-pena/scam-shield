@@ -24,11 +24,12 @@ function height(words) {
 }
 
 export function noteFile(words) {
-  // The height is a slight overestimate, which leaves room for Quick Look's buttons at the bottom.
+  // Quick Look counts the space behind its title and buttons as part of the page, about a fifth of the
+  // height. A note taller than the rest could be scrolled, hiding Ollie, so it stays within 79%.
   const tall = height(words);
-  const size = `max(3.6vw, min(${(100 / WIDE).toFixed(2)}vw, ${(94 / tall).toFixed(3)}vh))`;
+  const size = `max(3.6vw, min(${(100 / WIDE).toFixed(2)}vw, ${(83 / tall).toFixed(3)}vh))`;
   // Everything stays put, except that a very long note can scroll so no words are lost on a small screen.
-  const scroll = tall > 38 ? "\nhtml { overflow-y: auto; }\nbody { height: auto; min-height: 100%; overflow: visible; }" : "";
+  const scroll = tall > 38 ? "\nhtml { height: auto; overflow-y: auto; }\nbody { height: auto; overflow: visible; }" : "";
   const p = (text, css) => (text ? `<p style="${css}">${xml(text)}</p>` : "");
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
@@ -38,9 +39,9 @@ export function noteFile(words) {
 @font-face { font-family: Lexend; src: url(data:font/woff2;base64,${FONT}) format("woff2"); font-weight: 100 900; }
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
-html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
-html { background: linear-gradient(#2036e0 50%, #fff 50%); -webkit-text-size-adjust: 100%; }
-body { display: flex; flex-direction: column; font: 500 ${size}/${LINE} Lexend, -apple-system, sans-serif; color: #0d1540; background: #2036e0; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+html, body { width: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+html { height: 79%; background: #fff; -webkit-text-size-adjust: 100%; }
+body { display: flex; flex-direction: column; height: 100%; font: 500 ${size}/${LINE} Lexend, -apple-system, sans-serif; color: #0d1540; background: #2036e0; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 p, h1, h2 { margin: 0; overflow-wrap: anywhere; }
 .band { flex: none; padding: 0.9em ${SIDE}em 1.9em; text-align: center; color: #fff; }
 .band svg { display: block; height: 6.8em; margin: 0 auto 0.5em; overflow: visible; }
