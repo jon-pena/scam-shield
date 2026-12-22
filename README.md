@@ -71,6 +71,19 @@ Build this once on an iPhone, share its iCloud link, and set that link as `SHORT
    - **Show Alert** with Contents of URL (turn off Show Cancel Button).
 4. Share > **Copy iCloud Link**, and put that link in `SHORTCUT_URL`.
 
+### A picture of Ollie instead of an alert
+
+With `?picture=1`, `/api/quick-check` answers with a picture (PNG): Ollie the owl, a few kind words, the answer and what to do next. Without it the answer is still plain text, so shortcuts made earlier keep working.
+
+In the shortcut, make two changes:
+
+1. **Get Contents of URL**: `https://<your-site>/api/quick-check?picture=1&name=Rose&trusted=Sarah`. `name` is who the phone belongs to and `trusted` is who they should call. Both are optional; use first names, and write a space as `%20`.
+2. Swap **Show Alert** for **Quick Look** with Contents of URL. Alerts can only show words.
+
+The names are part of the web address, so the hosting service may keep them in its logs. They are not sent to Claude.
+
+The picture is drawn in `src/card.js`. Its fonts in `assets/fonts` are fixed-weight copies of `public/fonts/lexend.woff2`.
+
 ### Automatic check of incoming texts (Shortcuts automation)
 
 `/api/quick-check` also takes the words of a text message (`Content-Type: text/plain`). With `?quiet=1` it answers with nothing when there are no scam signs, so the phone only speaks up when something is wrong.

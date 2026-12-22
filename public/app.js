@@ -300,6 +300,8 @@ function renderResult(r, backTo = "home") {
     return li;
   }));
   $("result-next").textContent = r.next_step;
+  $("result-comfort").hidden = !r.comfort;
+  $("result-comfort").textContent = r.comfort || "";
   const AI_TITLES = { likely_ai: "AI check: likely made with AI", some_signs: "AI check: some signs of AI", no_clear_signs: "AI check: no clear signs of AI" };
   $("result-ai").hidden = !(r.ai && AI_TITLES[r.ai.verdict]);
   if (r.ai && AI_TITLES[r.ai.verdict]) {
@@ -341,6 +343,7 @@ $("read-aloud").addEventListener("click", () => {
     $("result-headline").textContent,
     ...[...$("result-reasons").children].map((li) => li.textContent),
     "What to do. " + $("result-next").textContent,
+    $("result-comfort").textContent,
   ];
   const utterance = new SpeechSynthesisUtterance(parts.join(". "));
   utterance.rate = 0.9;

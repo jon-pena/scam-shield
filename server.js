@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { createChecker, UNSURE_RESULT } from "./src/checker.js";
 import { demoCheck, demoScan } from "./src/demo.js";
 import { createScanner, SCAN_FAILED } from "./src/scanner.js";
+import { cardPng, cleanName } from "./src/card.js";
 import { createLimiter } from "./src/limits.js";
 
 const MAX_TEXT = 20_000;
@@ -55,6 +56,10 @@ export function quickText(r) {
 
 const TOO_MANY = { error: "Too many checks right now. Please wait a little and try again, or call your trusted person." };
 
+// Picture answers for when no check was made.
+const UNREADABLE = { ...UNSURE_RESULT, headline: "I couldn't read that picture.", next_step: "Take a new screenshot and try again. Until then, don't tap any links or send money." };
+const BUSY = { ...UNSURE_RESULT, headline: "I've had a lot of checks to do.", next_step: "Wait a little and try again. Until then, don't tap any links or send money." };
+
 export function createApp({ checkMessage, scanImage }, allow = createLimiter({
   perIpPerHour: Number(process.env.CHECKS_PER_HOUR) || 30,
   perDay: Number(process.env.CHECKS_PER_DAY) || 300,
@@ -86,12 +91,25 @@ export function createApp({ checkMessage, scanImage }, allow = createLimiter({
   // message (text/plain, or JSON {"text": "..."}). The answer is short plain text that fits in a notification or alert.
   // With ?quiet=1 a message with no scam signs gets an empty answer, so an automation that checks
   // every incoming text only speaks up when something is wrong.
+  // With ?picture=1 the answer is a PNG of Ollie the owl instead, for the Quick Look action. Add
+  // &name=Rose to greet the person and &trusted=Sarah to suggest who to call.
   app.post(
     "/api/quick-check",
     express.raw({ type: "image/*", limit: "10mb" }),
     express.text({ type: "text/plain", limit: "100kb" }),
     async (req, res) => {
       const mediaType = (req.get("content-type") || "").split(";")[0].trim();
+      const answer = (result, text) => {
+        if (req.query.picture === "1") {
+          try {
+            const people = { name: cleanName(req.query.name), trusted: cleanName(req.query.trusted) };
+            return res.type("png").set("Cache-Control", "no-store").send(cardPng(result, people));
+          } catch (err) {
+            logError(err); // the words still get through if the drawing fails
+          }
+        }
+        res.type("text").send(text);
+      };
       let input;
       if (Buffer.isBuffer(req.body) && req.body.length && IMAGE_TYPES.has(mediaType)) {
         input = { kind: "message", text: "", image: { mediaType, data: req.body.toString("base64") } };
@@ -100,9 +118,13 @@ export function createApp({ checkMessage, scanImage }, allow = createLimiter({
       } else if (typeof req.body?.text === "string" && req.body.text.trim() && req.body.text.length <= MAX_TEXT) {
         input = { kind: "message", text: req.body.text.trim() }; // JSON {"text": "..."}, the easiest body to build in Shortcuts
       } else {
-        return res.status(400).type("text").send("Scam Shield couldn't read that. Send a picture (JPEG or PNG) or the text of a message.");
+        res.status(400);
+        return answer(UNREADABLE, "Scam Shield couldn't read that. Send a picture (JPEG or PNG) or the text of a message.");
       }
-      if (!allow(req.ip)) return res.status(429).type("text").send(TOO_MANY.error);
+      if (!allow(req.ip)) {
+        res.status(429);
+        return answer(BUSY, TOO_MANY.error);
+      }
       let result;
       try {
         result = await checkMessage(input);
@@ -111,7 +133,7 @@ export function createApp({ checkMessage, scanImage }, allow = createLimiter({
         result = UNSURE_RESULT;
       }
       if (req.query.quiet === "1" && result.verdict === "looks_safe") return res.status(200).type("text").send("");
-      res.type("text").send(quickText(result));
+      answer(result, quickText(result));
     }
   );
 

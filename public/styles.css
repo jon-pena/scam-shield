@@ -233,6 +233,7 @@ fieldset input:checked + span::before { content: "✓"; position: absolute; left
 #result h2 { font-size: 2.1rem; white-space: pre-line; }
 #result .lead { font-size: 1.05rem; text-wrap: balance; }
 .todo { margin: 0 0 1.1rem; font-size: 1.15rem; font-weight: 600; line-height: 1.4; }
+.comfort { margin: 0 0 1.3rem; color: var(--soft); }
 .next-step { margin-bottom: 1.4rem; padding: 1rem 1.1rem; background: #fff3c9; border-radius: 1.1rem; }
 .next-step h3 { margin-bottom: 0.25rem; font-size: 1rem; }
 .next-step p { margin: 0; font-size: 1.15rem; font-weight: 600; line-height: 1.4; }

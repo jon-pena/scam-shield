@@ -12,6 +12,7 @@ Rules for your answer:
 - headline: one short sentence a grandparent would understand.
 - reasons: 1 to 3 short, plain sentences about what you noticed. No jargon: say "link", not "URL"; say "scam", not "phishing".
 - next_step: one clear, calm action they can take right now, such as "Don't tap the link. Call the number on the back of your bank card."
+- comfort: one short, warm sentence that would settle this person's nerves, tied to what they shared, such as "Fake toll texts like this are very common, so you haven't done anything wrong." Speak to them as "you". Don't repeat the headline or the next step, don't make up numbers, and don't promise that they or their money are safe.
 - For phone calls, remind them that voices can be faked with AI: hang up, call the person back on a number they already know, and ask for the family safe word.
 - Write in a calm, kind tone. Never blame the person.
 
@@ -29,6 +30,7 @@ const OUTPUT_SCHEMA = {
     headline: { type: "string" },
     reasons: { type: "array", items: { type: "string" } },
     next_step: { type: "string" },
+    comfort: { type: "string" },
     ai_content: {
       type: "object",
       properties: {
@@ -39,7 +41,7 @@ const OUTPUT_SCHEMA = {
       additionalProperties: false,
     },
   },
-  required: ["verdict", "headline", "reasons", "next_step", "ai_content"],
+  required: ["verdict", "headline", "reasons", "next_step", "comfort", "ai_content"],
   additionalProperties: false,
 };
 
@@ -62,6 +64,7 @@ export function normalizeResult(raw) {
     : [];
   if (typeof raw.headline !== "string" || typeof raw.next_step !== "string") return UNSURE_RESULT;
   const result = { verdict: raw.verdict, headline: raw.headline, reasons, next_step: raw.next_step };
+  if (typeof raw.comfort === "string" && raw.comfort.trim()) result.comfort = raw.comfort.trim();
   const ai = raw.ai_content;
   if (ai && AI_VERDICTS.has(ai.verdict) && ai.verdict !== "not_applicable" && typeof ai.reason === "string") {
     result.ai = { verdict: ai.verdict, reason: ai.reason };
