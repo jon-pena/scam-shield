@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 :root {
   --blue: #1d4e89;
   --ink: #1a1a1a;
@@ -109,3 +110,107 @@ fieldset input { width: 1.4rem; height: 1.4rem; }
 footer { text-align: center; padding: 1rem; }
 .link { background: none; border: 0; color: var(--blue); text-decoration: underline; font-size: 1rem; padding: 0.5rem; }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+/* ---------- Scan hero button ---------- */
+.scan-hero {
+  display: flex; align-items: center; gap: 1rem; text-align: left;
+  min-height: 5.5rem; color: #fff; border: 0;
+  background: linear-gradient(135deg, #0b2a4a 0%, #1d4e89 55%, #2f7fd1 100%);
+  box-shadow: 0 6px 18px rgba(29, 78, 137, 0.35);
+}
+.scan-hero small { display: block; font-weight: 400; font-size: 0.85rem; opacity: 0.85; }
+.scan-hero-icon {
+  flex: none; width: 3rem; height: 3rem; border-radius: 12px; position: relative;
+  border: 3px solid #7fd3ff; box-shadow: 0 0 12px #7fd3ff;
+}
+.scan-hero-icon::after {
+  content: ""; position: absolute; left: 10%; right: 10%; height: 3px; top: 20%;
+  background: #7fd3ff; box-shadow: 0 0 10px #7fd3ff; animation: hero-sweep 2.2s ease-in-out infinite;
+}
+@keyframes hero-sweep { 50% { top: 75%; } }
+
+/* ---------- Scanner screen ---------- */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.viewport {
+  position: relative; overflow: hidden; border-radius: 18px; background: #05111f;
+  min-height: 12rem; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.stage { position: relative; width: 100%; }
+.stage video, .stage img { display: block; width: 100%; height: 100%; object-fit: fill; }
+.cam-message { position: absolute; inset: 0; margin: 0; padding: 2rem 1.5rem; color: #fff; display: flex; align-items: center; text-align: center; font-size: 1.1rem; }
+
+.hud i { position: absolute; width: 2.2rem; height: 2.2rem; border: 4px solid #7fd3ff; filter: drop-shadow(0 0 6px #7fd3ff); pointer-events: none; }
+.hud i:nth-child(1) { top: 12px; left: 12px; border-right: 0; border-bottom: 0; border-radius: 10px 0 0 0; }
+.hud i:nth-child(2) { top: 12px; right: 12px; border-left: 0; border-bottom: 0; border-radius: 0 10px 0 0; }
+.hud i:nth-child(3) { bottom: 12px; left: 12px; border-right: 0; border-top: 0; border-radius: 0 0 0 10px; }
+.hud i:nth-child(4) { bottom: 12px; right: 12px; border-left: 0; border-top: 0; border-radius: 0 0 10px 0; }
+
+.sweep { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.sweep::before {
+  content: ""; position: absolute; left: 0; right: 0; height: 30%; top: -30%;
+  background: linear-gradient(to bottom, transparent, rgba(127, 211, 255, 0.35));
+  border-bottom: 3px solid #7fd3ff; box-shadow: 0 6px 18px #7fd3ff;
+}
+.scanning .sweep { opacity: 1; }
+.scanning .sweep::before { animation: sweep 1.6s linear infinite; }
+@keyframes sweep { to { top: 100%; } }
+.scanning .viewport img { filter: saturate(0.6) brightness(0.85); }
+
+#boxes { position: absolute; inset: 0; }
+.finding-box {
+  position: absolute; border: 3px solid #ff3b30; border-radius: 8px; background: rgba(255, 59, 48, 0.12);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 18px rgba(255, 59, 48, 0.9);
+  padding: 0; cursor: pointer; opacity: 0; transform: scale(1.4);
+  animation: box-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) forwards, box-pulse 1.8s ease-in-out 0.5s infinite;
+}
+.finding-box.amber { border-color: #ffb020; background: rgba(255, 176, 32, 0.14); box-shadow: 0 0 0 2px rgba(0,0,0,0.35), 0 0 18px rgba(255, 176, 32, 0.9); }
+.finding-box .tag {
+  position: absolute; left: -3px; bottom: 100%; margin-bottom: 4px; white-space: nowrap;
+  font: 700 0.75rem/1 -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color: #fff; background: #ff3b30; padding: 0.35rem 0.5rem; border-radius: 6px;
+}
+.finding-box.amber .tag { background: #b06d00; }
+.finding-box.below .tag { bottom: auto; top: 100%; margin: 4px 0 0; }
+.finding-box.no-tag .tag { display: none; }
+.finding-box .num {
+  position: absolute; right: -0.7rem; top: -0.7rem; width: 1.4rem; height: 1.4rem; border-radius: 50%;
+  background: #fff; color: #b3261e; font: 800 0.8rem/1.4rem Arial, sans-serif; text-align: center;
+}
+.finding-box.active { outline: 3px solid #fff; outline-offset: 2px; }
+@keyframes box-in { to { opacity: 1; transform: scale(1); } }
+@keyframes box-pulse { 50% { box-shadow: 0 0 0 2px rgba(0,0,0,0.35), 0 0 4px rgba(255, 59, 48, 0.4); } }
+
+.badge {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%) scale(0.3); opacity: 0;
+  display: flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.9rem 0.45rem 0.6rem;
+  border-radius: 999px; color: #fff; font-weight: 800; font-size: 1.05rem; white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); animation: badge-in 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) 0.2s forwards;
+}
+.badge svg { width: 1.6rem; height: 1.6rem; fill: #fff; }
+.badge.likely_scam { background: #d0261c; }
+.badge.be_careful { background: #b06d00; }
+.badge.looks_safe { background: #1e7b3a; }
+.badge.cant_read { background: #4a5563; }
+@keyframes badge-in { to { opacity: 1; transform: translateX(-50%) scale(1); } }
+
+.scan-status { text-align: center; font-weight: 600; margin: 0.8rem 0; min-height: 1.5em; }
+.scanning .scan-status { animation: blink 1.2s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: 0.45; } }
+
+.findings { padding: 0; list-style: none; counter-reset: f; }
+.findings li {
+  counter-increment: f; position: relative; padding: 0.7rem 0.8rem 0.7rem 2.8rem; margin-bottom: 0.6rem;
+  background: #fff; border-radius: 12px; border: 2px solid #e2ddd3; cursor: pointer;
+}
+.findings li::before {
+  content: counter(f); position: absolute; left: 0.7rem; top: 0.75rem; width: 1.5rem; height: 1.5rem;
+  border-radius: 50%; background: #d0261c; color: #fff; font-weight: 800; font-size: 0.85rem; line-height: 1.5rem; text-align: center;
+}
+.findings li b { display: block; }
+.findings li.active { border-color: #d0261c; }
+
+@media (prefers-reduced-motion: reduce) {
+  .finding-box, .badge, .scanning .sweep::before, .scan-hero-icon::after, .scanning .scan-status { animation: none; opacity: 1; transform: none; }
+  .badge { transform: translateX(-50%); }
+}

@@ -20,6 +20,10 @@
     <!-- Home -->
     <section id="home" class="screen">
       <p class="lead">Not sure about a message or a call? Ask here before you do anything.</p>
+      <button class="big scan-hero" data-go="scanner">
+        <span class="scan-hero-icon" aria-hidden="true"></span>
+        <span>Scan with camera<small>Point at a message, pop-up or letter</small></span>
+      </button>
       <button class="big primary" data-go="check">Is this a scam?</button>
       <button class="big" data-go="safeword">Family safe word</button>
       <button class="big" id="call-trusted-home">Call my trusted person</button>
@@ -27,6 +31,44 @@
         <h2>Tip of the week</h2>
         <p id="tip-text"></p>
       </aside>
+    </section>
+
+    <!-- Live scam scanner -->
+    <section id="scanner" class="screen scanner" hidden>
+      <h2 class="visually-hidden">Scam scanner</h2>
+      <div class="viewport" id="viewport">
+        <div class="stage" id="stage">
+          <video id="cam" playsinline muted autoplay></video>
+          <img id="frozen" alt="The picture being scanned" hidden>
+          <div class="sweep" aria-hidden="true"></div>
+          <div id="boxes"></div>
+        </div>
+        <div class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div id="badge" class="badge" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z"/></svg>
+          <span id="badge-text"></span>
+        </div>
+        <p id="cam-message" class="cam-message" hidden></p>
+      </div>
+      <p id="scan-status" class="scan-status" aria-live="polite">Point your camera at the message, then tap Scan.</p>
+      <div id="scan-controls">
+        <button class="big primary" id="scan-btn">Scan</button>
+        <label class="big file-label">
+          Use a photo instead
+          <input id="scan-photo" type="file" accept="image/*" hidden>
+        </label>
+      </div>
+      <div id="scan-result" hidden>
+        <h3 id="scan-headline"></h3>
+        <ol id="scan-findings" class="findings"></ol>
+        <div class="next-step">
+          <h3>What to do</h3>
+          <p id="scan-next"></p>
+        </div>
+        <button class="big primary" id="scan-again">Scan again</button>
+        <button class="big" id="scan-read">Read this out loud</button>
+        <button class="big" id="call-trusted-scan">Call my trusted person</button>
+      </div>
     </section>
 
     <!-- Choose what to check -->

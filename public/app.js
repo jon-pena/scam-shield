@@ -28,6 +28,7 @@ function show(id, { push = true } = {}) {
   if (id === "home") history.length = 0;
   if (id === "safeword") renderSafeWord();
   if (id === "trusted") renderTrusted();
+  if (id === "scanner") startScanner(); else stopCamera();
   window.scrollTo(0, 0);
   const heading = $(id).querySelector("h2");
   if (heading) { heading.tabIndex = -1; heading.focus(); }
@@ -72,6 +73,7 @@ function callTrusted() {
 }
 $("call-trusted-home").addEventListener("click", callTrusted);
 $("call-trusted-result").addEventListener("click", callTrusted);
+$("call-trusted-scan").addEventListener("click", callTrusted);
 
 // ---------- Safe word ----------
 function renderSafeWord() {
@@ -212,6 +214,237 @@ $("read-aloud").addEventListener("click", () => {
   const utterance = new SpeechSynthesisUtterance(parts.join(". "));
   utterance.rate = 0.9;
   speechSynthesis.speak(utterance);
+});
+
+// ---------- Live scam scanner ----------
+const SCAN_LABELS = { ...VERDICT_LABELS, cant_read: "Can't read it" };
+const SCAN_MAX_SIDE = 1280; // keeps the picture within what Claude reads without resizing
+let camStream = null;
+
+async function startScanner() {
+  resetScanner();
+  if (!navigator.mediaDevices?.getUserMedia) return cameraUnavailable();
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false,
+    });
+    if (currentScreen !== "scanner") return stopCamera();
+    $("cam").srcObject = camStream;
+    $("cam").onloadedmetadata = () => fitStage($("cam").videoWidth, $("cam").videoHeight);
+    $("cam").hidden = false;
+    $("cam-message").hidden = true;
+  } catch {
+    cameraUnavailable();
+  }
+}
+
+function cameraUnavailable() {
+  $("cam").hidden = true;
+  $("cam-message").hidden = false;
+  $("cam-message").textContent = "The camera isn't available. You can use a photo instead.";
+  $("scan-btn").hidden = true;
+}
+
+// Sizes the picture area to the picture's shape so boxes line up, while leaving room for the buttons.
+let stageSize = null;
+function fitStage(w, h) {
+  if (!w || !h) return;
+  stageSize = [w, h];
+  const maxW = $("viewport").clientWidth;
+  const maxH = window.innerHeight * 0.6;
+  const scale = Math.min(maxW / w, maxH / h);
+  $("stage").style.width = `${Math.round(w * scale)}px`;
+  $("stage").style.height = `${Math.round(h * scale)}px`;
+}
+window.addEventListener("resize", () => {
+  if (stageSize) fitStage(...stageSize);
+  if (currentScreen === "scanner") placeTags();
+});
+
+function stopCamera() {
+  if (camStream) camStream.getTracks().forEach((t) => t.stop());
+  camStream = null;
+}
+
+function resetScanner() {
+  $("scanner").classList.remove("scanning");
+  $("frozen").hidden = true;
+  $("cam").hidden = false;
+  $("boxes").replaceChildren();
+  $("badge").hidden = true;
+  $("scan-result").hidden = true;
+  $("scan-controls").hidden = false;
+  $("scan-btn").hidden = false;
+  $("scan-status").textContent = "Point your camera at the message, then tap Scan.";
+}
+
+/** Draws a picture source onto a canvas no bigger than SCAN_MAX_SIDE and returns a JPEG. */
+function capture(source, width, height) {
+  const scale = Math.min(1, SCAN_MAX_SIDE / Math.max(width, height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+  return { dataUrl, image: { mediaType: "image/jpeg", data: dataUrl.split(",")[1], width: canvas.width, height: canvas.height } };
+}
+
+$("scan-btn").addEventListener("click", () => {
+  const video = $("cam");
+  if (!video.videoWidth) return;
+  const shot = capture(video, video.videoWidth, video.videoHeight);
+  stopCamera();
+  runScan(shot);
+});
+
+$("scan-photo").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const shot = capture(img, img.naturalWidth, img.naturalHeight);
+    URL.revokeObjectURL(img.src);
+    stopCamera();
+    runScan(shot);
+  };
+  img.src = URL.createObjectURL(file);
+});
+
+async function runScan({ dataUrl, image }) {
+  fitStage(image.width, image.height);
+  $("frozen").src = dataUrl;
+  $("frozen").hidden = false;
+  $("cam").hidden = true;
+  $("cam-message").hidden = true;
+  $("scan-controls").hidden = true;
+  $("scanner").classList.add("scanning");
+  $("scan-status").textContent = "Scanning for scam warning signs…";
+
+  let result;
+  try {
+    const res = await fetch("/api/scan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image }),
+    });
+    result = await res.json();
+    if (!res.ok) {
+      result = { verdict: "cant_read", headline: result.error || "Something went wrong.", next_step: "Try again in a little while.", findings: [] };
+    }
+  } catch {
+    result = {
+      verdict: "be_careful",
+      headline: "We couldn't scan this one.",
+      next_step: "Your phone may not be connected to the internet. Don't tap links or send money; ask your trusted person.",
+      findings: [],
+    };
+  }
+  $("scanner").classList.remove("scanning");
+  showScan(result);
+}
+
+function showScan(r) {
+  const tone = r.verdict === "likely_scam" ? "" : "amber";
+  const boxes = r.findings.map((f, i) => {
+    const b = document.createElement("button");
+    b.className = `finding-box ${tone}`;
+    b.style.left = `${f.box.x * 100}%`;
+    b.style.top = `${f.box.y * 100}%`;
+    b.style.width = `${f.box.w * 100}%`;
+    b.style.height = `${f.box.h * 100}%`;
+    b.style.animationDelay = `${0.35 + i * 0.25}s, ${0.8 + i * 0.25}s`;
+    b.setAttribute("aria-label", `${i + 1}: ${f.label}. ${f.explanation}`);
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = f.label;
+    const num = document.createElement("span");
+    num.className = "num";
+    num.textContent = i + 1;
+    b.append(tag, num);
+    b.addEventListener("click", () => highlightFinding(i));
+    return b;
+  });
+  $("boxes").replaceChildren(...boxes);
+
+  $("badge").className = `badge ${r.verdict}`;
+  $("badge-text").textContent = SCAN_LABELS[r.verdict] || "Be careful";
+  $("badge").hidden = false;
+  placeTags();
+
+  $("scan-status").textContent = r.findings.length
+    ? `Found ${r.findings.length} warning sign${r.findings.length > 1 ? "s" : ""}. Tap a box to learn more.`
+    : "";
+  $("scan-headline").textContent = r.headline;
+  $("scan-findings").replaceChildren(...r.findings.map((f, i) => {
+    const li = document.createElement("li");
+    const title = document.createElement("b");
+    title.textContent = f.label;
+    li.append(title, document.createTextNode(f.explanation));
+    li.addEventListener("click", () => highlightFinding(i));
+    return li;
+  }));
+  $("scan-next").textContent = r.next_step;
+  $("scan-result").hidden = false;
+
+  if (r.verdict === "likely_scam" && navigator.vibrate) navigator.vibrate([120, 80, 120]);
+}
+
+/** Puts each label above its box, or below it, and hides labels that would cover another one.
+    Uses layout sizes (not on-screen rectangles) so the boxes' grow-in animation doesn't matter. */
+function placeTags() {
+  const stageW = $("stage").clientWidth;
+  const stageH = $("stage").clientHeight;
+  const boxes = [...$("boxes").children];
+  const rectOf = (el) => {
+    const l = (parseFloat(el.style.left) / 100) * stageW, t = (parseFloat(el.style.top) / 100) * stageH;
+    return { left: l, top: t, right: l + (parseFloat(el.style.width) / 100) * stageW, bottom: t + (parseFloat(el.style.height) / 100) * stageH };
+  };
+  // The verdict badge sits at the top centre; keep labels out from under it.
+  const badge = $("badge");
+  const badgeOffset = ($("viewport").clientWidth - stageW) / 2;
+  const placed = badge.hidden ? [] : [{
+    left: badge.offsetLeft - badge.offsetWidth / 2 - badgeOffset - 6,
+    right: badge.offsetLeft + badge.offsetWidth / 2 - badgeOffset + 6,
+    top: 0,
+    bottom: badge.offsetTop + badge.offsetHeight + 6 - $("stage").offsetTop,
+  }];
+  let others = [];
+  const fits = (r) => r.top >= 0 && r.bottom <= stageH
+    && !others.some((p) => !(r.right < p.left || r.left > p.right || r.bottom < p.top || r.top > p.bottom));
+  boxes.forEach((box) => {
+    box.classList.remove("below", "no-tag");
+    others = [...placed, ...boxes.filter((b) => b !== box).map(rectOf)];
+    const tag = box.querySelector(".tag");
+    const left = (parseFloat(box.style.left) / 100) * stageW - 3;
+    const top = (parseFloat(box.style.top) / 100) * stageH;
+    const height = (parseFloat(box.style.height) / 100) * stageH;
+    const w = tag.offsetWidth, h = tag.offsetHeight;
+    const above = { left, right: left + w, top: top - h - 4, bottom: top - 4 };
+    const below = { left, right: left + w, top: top + height + 4, bottom: top + height + 4 + h };
+    if (fits(above)) placed.push(above);
+    else if (fits(below)) { box.classList.add("below"); placed.push(below); }
+    else box.classList.add("no-tag");
+  });
+}
+
+function highlightFinding(i) {
+  [...$("boxes").children].forEach((b, j) => b.classList.toggle("active", i === j));
+  [...$("scan-findings").children].forEach((li, j) => li.classList.toggle("active", i === j));
+  const li = $("scan-findings").children[i];
+  if (li) li.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+$("scan-again").addEventListener("click", startScanner);
+$("scan-read").addEventListener("click", () => {
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const items = [...$("scan-findings").children].map((li) => li.textContent);
+  const text = [$("badge-text").textContent, $("scan-headline").textContent, ...items, "What to do. " + $("scan-next").textContent].join(". ");
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 0.9;
+  speechSynthesis.speak(u);
 });
 
 // ---------- Start ----------

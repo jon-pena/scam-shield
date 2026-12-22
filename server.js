@@ -1,7 +1,8 @@
 import express from "express";
 import Anthropic from "@anthropic-ai/sdk";
 import { createChecker, UNSURE_RESULT } from "./src/checker.js";
-import { demoCheck } from "./src/demo.js";
+import { demoCheck, demoScan } from "./src/demo.js";
+import { createScanner, SCAN_FAILED } from "./src/scanner.js";
 import { createLimiter } from "./src/limits.js";
 
 const MAX_TEXT = 20_000;
@@ -21,7 +22,26 @@ export function validateInput(body) {
   return { value: { kind, text: text.trim(), image, callAnswers } };
 }
 
-export function createApp(checkMessage, allow = createLimiter({
+export function validateScan(body) {
+  const image = body?.image;
+  if (!image || image.mediaType !== "image/jpeg" || typeof image.data !== "string") return { error: "Please take a picture to scan." };
+  const { width, height } = image;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 50 || height < 50 || Math.max(width, height) > 2000) {
+    return { error: "That picture size isn't supported." };
+  }
+  return { value: { image: { mediaType: image.mediaType, data: image.data, width, height } } };
+}
+
+function logError(err) {
+  if (err instanceof Anthropic.RateLimitError) console.error("Rate limited:", err.message);
+  else if (err instanceof Anthropic.AuthenticationError) console.error("Check ANTHROPIC_API_KEY:", err.message);
+  else if (err instanceof Anthropic.APIError) console.error("Claude API error:", err.status, err.message);
+  else console.error(err);
+}
+
+const TOO_MANY = { error: "Too many checks right now. Please wait a little and try again, or call your trusted person." };
+
+export function createApp({ checkMessage, scanImage }, allow = createLimiter({
   perIpPerHour: Number(process.env.CHECKS_PER_HOUR) || 30,
   perDay: Number(process.env.CHECKS_PER_DAY) || 300,
 })) {
@@ -33,17 +53,24 @@ export function createApp(checkMessage, allow = createLimiter({
   app.post("/api/check", async (req, res) => {
     const { value, error } = validateInput(req.body);
     if (error) return res.status(400).json({ error });
-    if (!allow(req.ip)) {
-      return res.status(429).json({ error: "Too many checks right now. Please wait a little and try again, or call your trusted person." });
-    }
+    if (!allow(req.ip)) return res.status(429).json(TOO_MANY);
     try {
       res.json(await checkMessage(value));
     } catch (err) {
-      if (err instanceof Anthropic.RateLimitError) console.error("Rate limited:", err.message);
-      else if (err instanceof Anthropic.AuthenticationError) console.error("Check ANTHROPIC_API_KEY:", err.message);
-      else if (err instanceof Anthropic.APIError) console.error("Claude API error:", err.status, err.message);
-      else console.error(err);
+      logError(err);
       res.json(UNSURE_RESULT);
+    }
+  });
+
+  app.post("/api/scan", async (req, res) => {
+    const { value, error } = validateScan(req.body);
+    if (error) return res.status(400).json({ error });
+    if (!allow(req.ip)) return res.status(429).json(TOO_MANY);
+    try {
+      res.json(await scanImage(value));
+    } catch (err) {
+      logError(err);
+      res.json(SCAN_FAILED);
     }
   });
   return app;
@@ -53,7 +80,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const port = Number(process.env.PORT) || 3000;
   const demo = process.env.DEMO === "1";
   if (demo) console.warn("DEMO mode: using a simple keyword check, not Claude.");
-  createApp(demo ? demoCheck : createChecker()).listen(port, () =>
+  createApp(demo ? { checkMessage: demoCheck, scanImage: demoScan } : { checkMessage: createChecker(), scanImage: createScanner() }).listen(port, () =>
     console.log(`Scam Shield running on http://localhost:${port}`)
   );
 }

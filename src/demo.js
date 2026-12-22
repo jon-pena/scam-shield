@@ -22,3 +22,16 @@ export async function demoCheck({ text = "", callAnswers = {} }) {
     next_step: "Don't send money or share codes. Ask your trusted person if you're unsure.",
   };
 }
+
+// Demo scan: fixed example boxes so the scanner screen can be tried without a key.
+export async function demoScan() {
+  return {
+    verdict: "likely_scam",
+    headline: "Demo: this is what a scam warning looks like.",
+    next_step: "Don't tap any links or call the number. Ask your trusted person.",
+    findings: [
+      { label: "Fake link (demo)", explanation: "Demo mode: in the real app this marks a link that doesn't go to the real company.", box: { x: 0.12, y: 0.42, w: 0.6, h: 0.08 } },
+      { label: "Pressure tactic (demo)", explanation: "Demo mode: in the real app this marks words that rush you.", box: { x: 0.1, y: 0.25, w: 0.75, h: 0.1 } },
+    ],
+  };
+}
