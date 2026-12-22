@@ -14,16 +14,28 @@ const VERDICT_LABELS = {
   looks_safe: "Looks safe",
 };
 
+const VERDICT_ICONS = { likely_scam: "stop", be_careful: "alert", looks_safe: "check", cant_read: "alert" };
+// Each screen's background colour; the result screen takes its colour from the verdict.
+const VERDICT_TONES = { likely_scam: "red", be_careful: "amber", looks_safe: "green" };
+const TONE_COLORS = { blue: "#2036e0", red: "#c81e2b", amber: "#ffc42e", green: "#0b7a45", dark: "#0a0d1f" };
+
 const $ = (id) => document.getElementById(id);
 const history = [];
 let currentScreen = "home";
 let pendingImage = null;
 
 // ---------- Navigation ----------
+function setTone(tone) {
+  document.body.dataset.tone = tone;
+  document.querySelector('meta[name="theme-color"]').content = TONE_COLORS[tone];
+}
+
 function show(id, { push = true } = {}) {
   if (push && id !== currentScreen) history.push(currentScreen);
   document.querySelectorAll(".screen").forEach((s) => (s.hidden = s.id !== id));
   currentScreen = id;
+  document.body.dataset.screen = id;
+  if (id !== "result") setTone(id === "scanner" ? "dark" : "blue");
   $("back").hidden = id === "home" || id === "waiting";
   if (id === "home") history.length = 0;
   if (id === "safeword") renderSafeWord();
@@ -64,8 +76,10 @@ $("trusted-form").addEventListener("submit", (e) => {
 function updateTrustedButtons() {
   const name = store.get("trustedName");
   const label = name ? `Call ${name}` : "Call my trusted person";
-  $("call-trusted-home").textContent = label;
-  $("call-trusted-result").textContent = label;
+  document.querySelectorAll(".call-label").forEach((el) => (el.textContent = label));
+  const ready = !!store.get("trustedPhone");
+  $("trusted-note").textContent = ready ? "Your trusted person" : "Add someone you trust";
+  $("trusted-edit").hidden = !ready;
 }
 function callTrusted() {
   const phone = store.get("trustedPhone").replace(/[^\d+]/g, "");
@@ -101,8 +115,8 @@ $("safeword-change").addEventListener("click", () => {
 $("message-image").addEventListener("change", async (e) => {
   const file = e.target.files[0];
   pendingImage = file ? await shrinkImage(file) : null;
-  $("image-name").hidden = !file;
-  $("image-name").textContent = file ? "Screenshot added." : "";
+  $("image-name").textContent = file ? "Screenshot added" : "Add a screenshot";
+  $("image-name").parentElement.classList.toggle("added", !!file);
 });
 
 // Resize big phone screenshots so they upload quickly.
@@ -156,19 +170,18 @@ function alertInline(message) {
   let note = $(prev).querySelector(".error");
   if (!note) {
     note = document.createElement("p");
-    note.className = "error hint";
+    note.className = "error";
     note.setAttribute("role", "alert");
-    note.style.color = "var(--red)";
-    note.style.fontWeight = "700";
-    $(prev).querySelector("h2").after(note);
+    $(prev).querySelector(".sheet").prepend(note);
   }
   note.textContent = message;
 }
 
 function renderResult(r) {
-  const v = $("verdict");
-  v.className = `verdict ${r.verdict}`;
-  v.textContent = VERDICT_LABELS[r.verdict] || "Be careful";
+  const verdict = VERDICT_LABELS[r.verdict] ? r.verdict : "be_careful";
+  setTone(VERDICT_TONES[verdict]);
+  $("verdict").textContent = VERDICT_LABELS[verdict];
+  $("verdict-icon").setAttribute("href", `#i-${VERDICT_ICONS[verdict]}`);
   $("result-headline").textContent = r.headline;
   const list = $("result-reasons");
   list.replaceChildren(...r.reasons.map((reason) => {
@@ -378,6 +391,7 @@ function showScan(r) {
 
   $("badge").className = `badge ${r.verdict}`;
   $("badge-text").textContent = SCAN_LABELS[r.verdict] || "Be careful";
+  $("badge-icon").setAttribute("href", `#i-${VERDICT_ICONS[r.verdict] || "alert"}`);
   $("badge").hidden = false;
   placeTags();
 

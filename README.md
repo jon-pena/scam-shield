@@ -2,7 +2,7 @@
 
 A phone-friendly web app that helps older adults check whether a text, email, pop-up or phone call is a scam. It installs on the phone's home screen like an app.
 
-Features: **Live scam scanner** (point the camera at a message, pop-up or letter and the dangerous parts light up with labeled boxes), **Is this a scam?** checker (paste text, add a screenshot, or answer questions about a call), **Family safe word**, and **Call my trusted person**. The safe word and trusted contact are stored only on the phone.
+Features: **Live scam scanner** (point the camera at a message, pop-up or letter and the dangerous parts light up with labeled boxes), **Is this a scam?** checker (check a message by pasting it or adding a screenshot, or answer questions about a phone call), **Family safe word**, and **Call my trusted person**. The safe word and trusted contact are stored only on the phone.
 
 ## Run it
 
