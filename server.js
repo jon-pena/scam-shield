@@ -39,6 +39,12 @@ function logError(err) {
   else console.error(err);
 }
 
+const QUICK_LABELS = { likely_scam: "🚨 LIKELY SCAM", be_careful: "⚠️ BE CAREFUL", looks_safe: "✅ No scam signs found" };
+
+export function quickText(r) {
+  return `${QUICK_LABELS[r.verdict] || QUICK_LABELS.be_careful}: ${r.headline}\n${r.next_step}`;
+}
+
 const TOO_MANY = { error: "Too many checks right now. Please wait a little and try again, or call your trusted person." };
 
 export function createApp({ checkMessage, scanImage }, allow = createLimiter({
@@ -60,6 +66,24 @@ export function createApp({ checkMessage, scanImage }, allow = createLimiter({
       logError(err);
       res.json(UNSURE_RESULT);
     }
+  });
+
+  // For an iPhone Shortcut: the body is the screenshot itself, and the answer is short plain text
+  // that fits in a notification.
+  app.post("/api/quick-check", express.raw({ type: "image/*", limit: "10mb" }), async (req, res) => {
+    const mediaType = (req.get("content-type") || "").split(";")[0].trim();
+    if (!Buffer.isBuffer(req.body) || !req.body.length || !IMAGE_TYPES.has(mediaType)) {
+      return res.status(400).type("text").send("Scam Shield couldn't read that picture. Send it as a JPEG or PNG.");
+    }
+    if (!allow(req.ip)) return res.status(429).type("text").send(TOO_MANY.error);
+    let result;
+    try {
+      result = await checkMessage({ kind: "message", text: "", image: { mediaType, data: req.body.toString("base64") } });
+    } catch (err) {
+      logError(err);
+      result = UNSURE_RESULT;
+    }
+    res.type("text").send(quickText(result));
   });
 
   app.post("/api/scan", async (req, res) => {

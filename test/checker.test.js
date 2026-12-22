@@ -55,3 +55,25 @@ test("limits checks per person and per day", async () => {
   t = 25 * 3600_000;
   assert.ok(allow("a"));
 });
+
+test("quick check takes a raw screenshot and answers in plain text", async () => {
+  const { createApp } = await import("../server.js");
+  const seen = [];
+  const app = createApp({
+    checkMessage: async (input) => { seen.push(input); return { verdict: "likely_scam", headline: "Fake delivery text.", reasons: [], next_step: "Don't tap the link." }; },
+    scanImage: async () => ({}),
+  });
+  const server = app.listen(0);
+  const port = server.address().port;
+  try {
+    const res = await fetch(`http://localhost:${port}/api/quick-check`, { method: "POST", headers: { "Content-Type": "image/png" }, body: Buffer.from("png-bytes") });
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), "🚨 LIKELY SCAM: Fake delivery text.\nDon't tap the link.");
+    assert.equal(seen[0].image.mediaType, "image/png");
+    assert.equal(seen[0].image.data, Buffer.from("png-bytes").toString("base64"));
+    const bad = await fetch(`http://localhost:${port}/api/quick-check`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: "hi" });
+    assert.equal(bad.status, 400);
+  } finally {
+    server.close();
+  }
+});

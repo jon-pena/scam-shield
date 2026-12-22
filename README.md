@@ -39,3 +39,17 @@ Open http://localhost:3000. The camera works on `localhost` and on HTTPS links (
 The free plan sleeps after 15 minutes without visitors, so the first visit after a break takes about a minute to load.
 
 Built-in limits: 30 checks per hour per person and 300 per day in total. Change them with the `CHECKS_PER_HOUR` and `CHECKS_PER_DAY` settings.
+
+## Automatic screenshot check on iPhone (Shortcuts)
+
+`POST /api/quick-check` takes a screenshot as the request body (`Content-Type: image/jpeg` or `image/png`) and answers with one short line of text for a notification, such as `🚨 LIKELY SCAM: ...`.
+
+On iOS 27 and later, a Shortcuts automation can run it every time a screenshot is saved:
+
+1. Shortcuts app > Automation > New Automation > **Screenshot**. Choose **Run Immediately** and turn off **Notify When Run**.
+2. Add **Get Latest Screenshots** (1 screenshot).
+3. Add **Convert Image** to JPEG.
+4. Add **Get Contents of URL**: `https://<your-site>/api/quick-check`, Method POST, Request Body **File**, file = Converted Image.
+5. Add **Show Notification** with Contents of URL.
+
+On older iOS, make the same actions a normal shortcut and start it with Back Tap (Settings > Accessibility > Touch > Back Tap).
