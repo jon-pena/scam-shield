@@ -68,3 +68,15 @@ Build this once on an iPhone, share its iCloud link, and set that link as `SHORT
    - **Get Contents of URL** `https://<your-site>/api/quick-check`, Method POST, Request Body **File** = Converted Image.
    - **Show Alert** with Contents of URL (turn off Show Cancel Button).
 4. Share > **Copy iCloud Link**, and put that link in `SHORTCUT_URL`.
+
+### Automatic check of incoming texts (Shortcuts automation)
+
+`/api/quick-check` also takes the words of a text message (`Content-Type: text/plain`). With `?quiet=1` it answers with nothing when there are no scam signs, so the phone only speaks up when something is wrong.
+
+Apple doesn't let other apps read Messages, and automations can't be shared by link, so this is set up once on each phone (a family member can do it):
+
+1. Shortcuts > Automation > **+** > **Message**. Sender: **Any Sender**. Message Contains: a single space. Choose **Run Immediately**.
+2. **Get Contents of URL** `https://<your-site>/api/quick-check?quiet=1`, Method POST, Request Body **File**, file = Shortcut Input's **Content**.
+3. **If** Contents of URL **has any value**: **Show Notification** with Contents of URL. **End If**.
+
+Every incoming text is sent to the server and to Claude, and each check uses a little of the Claude credits.

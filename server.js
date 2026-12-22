@@ -74,23 +74,36 @@ export function createApp({ checkMessage, scanImage }, allow = createLimiter({
     }
   });
 
-  // For an iPhone Shortcut: the body is the screenshot itself, and the answer is short plain text
-  // that fits in a notification.
-  app.post("/api/quick-check", express.raw({ type: "image/*", limit: "10mb" }), async (req, res) => {
-    const mediaType = (req.get("content-type") || "").split(";")[0].trim();
-    if (!Buffer.isBuffer(req.body) || !req.body.length || !IMAGE_TYPES.has(mediaType)) {
-      return res.status(400).type("text").send("Scam Shield couldn't read that picture. Send it as a JPEG or PNG.");
+  // For iPhone Shortcuts: the body is a screenshot (image/jpeg or image/png) or the words of a text
+  // message (text/plain). The answer is short plain text that fits in a notification or alert.
+  // With ?quiet=1 a message with no scam signs gets an empty answer, so an automation that checks
+  // every incoming text only speaks up when something is wrong.
+  app.post(
+    "/api/quick-check",
+    express.raw({ type: "image/*", limit: "10mb" }),
+    express.text({ type: "text/plain", limit: "100kb" }),
+    async (req, res) => {
+      const mediaType = (req.get("content-type") || "").split(";")[0].trim();
+      let input;
+      if (Buffer.isBuffer(req.body) && req.body.length && IMAGE_TYPES.has(mediaType)) {
+        input = { kind: "message", text: "", image: { mediaType, data: req.body.toString("base64") } };
+      } else if (typeof req.body === "string" && req.body.trim() && req.body.length <= MAX_TEXT) {
+        input = { kind: "message", text: req.body.trim() };
+      } else {
+        return res.status(400).type("text").send("Scam Shield couldn't read that. Send a picture (JPEG or PNG) or the text of a message.");
+      }
+      if (!allow(req.ip)) return res.status(429).type("text").send(TOO_MANY.error);
+      let result;
+      try {
+        result = await checkMessage(input);
+      } catch (err) {
+        logError(err);
+        result = UNSURE_RESULT;
+      }
+      if (req.query.quiet === "1" && result.verdict === "looks_safe") return res.status(200).type("text").send("");
+      res.type("text").send(quickText(result));
     }
-    if (!allow(req.ip)) return res.status(429).type("text").send(TOO_MANY.error);
-    let result;
-    try {
-      result = await checkMessage({ kind: "message", text: "", image: { mediaType, data: req.body.toString("base64") } });
-    } catch (err) {
-      logError(err);
-      result = UNSURE_RESULT;
-    }
-    res.type("text").send(quickText(result));
-  });
+  );
 
   app.post("/api/scan", async (req, res) => {
     const { value, error } = validateScan(req.body);

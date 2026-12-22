@@ -71,7 +71,7 @@ test("quick check takes a raw screenshot and answers in plain text", async () =>
     assert.equal(await res.text(), "🚨 LIKELY SCAM: Fake delivery text.\nDon't tap the link.");
     assert.equal(seen[0].image.mediaType, "image/png");
     assert.equal(seen[0].image.data, Buffer.from("png-bytes").toString("base64"));
-    const bad = await fetch(`http://localhost:${port}/api/quick-check`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: "hi" });
+    const bad = await fetch(`http://localhost:${port}/api/quick-check`, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: "hi" });
     assert.equal(bad.status, 400);
   } finally {
     server.close();
@@ -89,6 +89,27 @@ test("config only passes on iCloud shortcut links", async () => {
     assert.equal((await (await fetch(url)).json()).shortcutUrl, "");
   } finally {
     delete process.env.SHORTCUT_URL;
+    server.close();
+  }
+});
+
+test("quick check reads text messages and stays quiet when safe", async () => {
+  const { createApp } = await import("../server.js");
+  let verdict = "looks_safe";
+  const seen = [];
+  const server = createApp({
+    checkMessage: async (input) => { seen.push(input); return { verdict, headline: "H.", reasons: [], next_step: "N." }; },
+    scanImage: async () => ({}),
+  }).listen(0);
+  const url = `http://localhost:${server.address().port}/api/quick-check`;
+  const post = (q) => fetch(url + q, { method: "POST", headers: { "Content-Type": "text/plain; charset=utf-8" }, body: "Grandma it's me, send gift cards" });
+  try {
+    assert.equal(await (await post("?quiet=1")).text(), "");
+    assert.equal(seen[0].text, "Grandma it's me, send gift cards");
+    assert.equal(await (await post("")).text(), "✅ No scam signs found: H.\nN.");
+    verdict = "likely_scam";
+    assert.equal(await (await post("?quiet=1")).text(), "🚨 LIKELY SCAM: H.\nN.");
+  } finally {
     server.close();
   }
 });
