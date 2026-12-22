@@ -77,3 +77,18 @@ test("quick check takes a raw screenshot and answers in plain text", async () =>
     server.close();
   }
 });
+
+test("config only passes on iCloud shortcut links", async () => {
+  const { createApp } = await import("../server.js");
+  const server = createApp({ checkMessage: async () => ({}), scanImage: async () => ({}) }).listen(0);
+  const url = `http://localhost:${server.address().port}/api/config`;
+  try {
+    process.env.SHORTCUT_URL = "https://www.icloud.com/shortcuts/abc123";
+    assert.equal((await (await fetch(url)).json()).shortcutUrl, "https://www.icloud.com/shortcuts/abc123");
+    process.env.SHORTCUT_URL = "https://evil.example/shortcuts/abc";
+    assert.equal((await (await fetch(url)).json()).shortcutUrl, "");
+  } finally {
+    delete process.env.SHORTCUT_URL;
+    server.close();
+  }
+});

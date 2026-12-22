@@ -25,6 +25,7 @@
         <span>Scan with camera<small>Point at a message, pop-up or letter</small></span>
       </button>
       <button class="big primary" data-go="check">Is this a scam?</button>
+      <button class="big" data-go="screenshots">Check my screenshots</button>
       <button class="big" data-go="safeword">Family safe word</button>
       <button class="big" id="call-trusted-home">Call my trusted person</button>
       <aside class="tip">
@@ -146,6 +147,32 @@
       <button class="big" id="read-aloud">Read this out loud</button>
       <button class="big primary" id="call-trusted-result">Call my trusted person</button>
       <button class="big" data-go="home">Done</button>
+    </section>
+
+    <!-- Screenshot checking (iPhone shortcut) -->
+    <section id="screenshots" class="screen" hidden>
+      <h2>Check any screenshot</h2>
+      <p class="lead">Get a scam check on anything on your screen: a text, an email, a website or a pop-up.</p>
+
+      <div id="shortcut-setup">
+        <h3 class="step-title"><span class="step-num">1</span> Add it to your iPhone (one time)</h3>
+        <a id="shortcut-link" class="big primary" href="#" hidden>Add "Check for scams"</a>
+        <p id="shortcut-then" class="hint" hidden>Then tap <b>Add Shortcut</b>.</p>
+        <p id="shortcut-missing" class="hint" hidden>Ask your family member to finish setting this up.</p>
+      </div>
+
+      <h3 class="step-title"><span class="step-num">2</span> Use it any time</h3>
+      <ol class="howto">
+        <li>Take a screenshot: press the <b>side button</b> and <b>volume up</b> together.</li>
+        <li>Tap the small picture that appears in the corner.</li>
+        <li>Tap <b>Share</b> <span aria-hidden="true">(the square with an arrow)</span>.</li>
+        <li>Tap <b>Check for scams</b>. The answer pops up in a few seconds.</li>
+      </ol>
+
+      <details class="family">
+        <summary>For family: make it even easier</summary>
+        <p>Set up Back Tap so a double tap on the back of the phone checks the screen: open <b>Settings</b>, then <b>Accessibility</b>, <b>Touch</b>, <b>Back Tap</b>, <b>Double Tap</b>, and choose <b>Check for scams</b>.</p>
+      </details>
     </section>
 
     <!-- Safe word -->

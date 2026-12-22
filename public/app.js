@@ -28,6 +28,7 @@ function show(id, { push = true } = {}) {
   if (id === "home") history.length = 0;
   if (id === "safeword") renderSafeWord();
   if (id === "trusted") renderTrusted();
+  if (id === "screenshots") renderShortcutSetup();
   if (id === "scanner") startScanner(); else stopCamera();
   window.scrollTo(0, 0);
   const heading = $(id).querySelector("h2");
@@ -446,6 +447,17 @@ $("scan-read").addEventListener("click", () => {
   u.rate = 0.9;
   speechSynthesis.speak(u);
 });
+
+// ---------- Screenshot checking (iPhone shortcut) ----------
+let configPromise = null;
+async function renderShortcutSetup() {
+  configPromise ||= fetch("/api/config").then((r) => r.json()).catch(() => ({}));
+  const { shortcutUrl } = await configPromise;
+  $("shortcut-link").hidden = !shortcutUrl;
+  $("shortcut-then").hidden = !shortcutUrl;
+  $("shortcut-missing").hidden = !!shortcutUrl;
+  if (shortcutUrl) $("shortcut-link").href = shortcutUrl;
+}
 
 // ---------- Start ----------
 $("tip-text").textContent = TIPS[Math.floor(Date.now() / (7 * 24 * 3600 * 1000)) % TIPS.length];

@@ -56,6 +56,12 @@ export function createApp({ checkMessage, scanImage }, allow = createLimiter({
   app.use(express.json({ limit: "8mb" }));
   app.use(express.static("public"));
 
+  // Settings the phone needs, such as the iCloud link of the shared "Check for scams" shortcut.
+  app.get("/api/config", (req, res) => {
+    const url = process.env.SHORTCUT_URL || "";
+    res.json({ shortcutUrl: /^https:\/\/(www\.)?icloud\.com\/shortcuts\//.test(url) ? url : "" });
+  });
+
   app.post("/api/check", async (req, res) => {
     const { value, error } = validateInput(req.body);
     if (error) return res.status(400).json({ error });

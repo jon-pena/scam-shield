@@ -53,3 +53,18 @@ On iOS 27 and later, a Shortcuts automation can run it every time a screenshot i
 5. Add **Show Notification** with Contents of URL.
 
 On older iOS, make the same actions a normal shortcut and start it with Back Tap (Settings > Accessibility > Touch > Back Tap).
+
+### The shared "Check for scams" shortcut (one tap for grandparents)
+
+Build this once on an iPhone, share its iCloud link, and set that link as `SHORTCUT_URL` on the server. The app's **Check my screenshots** screen then shows an **Add "Check for scams"** button that installs it in one tap.
+
+1. Shortcuts app > **+** > name it **Check for scams**.
+2. Tap the **(i)** details button: turn on **Show in Share Sheet**, set it to receive **Images**, and if there's no input, **Continue**.
+3. Actions:
+   - **If** Shortcut Input **has any value**: **Set Variable** `Picture` to Shortcut Input.
+   - **Otherwise**: **Take Screenshot**, then **Set Variable** `Picture` to Screenshot.
+   - **End If**
+   - **Convert Image** `Picture` to JPEG.
+   - **Get Contents of URL** `https://<your-site>/api/quick-check`, Method POST, Request Body **File** = Converted Image.
+   - **Show Alert** with Contents of URL (turn off Show Cancel Button).
+4. Share > **Copy iCloud Link**, and put that link in `SHORTCUT_URL`.
