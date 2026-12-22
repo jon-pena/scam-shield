@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2036e0">
+  <meta name="robots" content="noindex">
+  <title>A note from Ollie</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="note.css">
+</head>
+<body data-tone="blue">
+  <main id="note" aria-live="polite">
+    <div class="band">
+      <div class="owl" id="owl" data-mood="look"></div>
+      <h1 id="hello">One moment.</h1>
+    </div>
+    <div class="sheet" id="sheet" hidden>
+      <p id="tag"></p>
+      <p id="comfort"></p>
+      <div class="now">
+        <h2>What to do now</h2>
+        <p id="next"></p>
+        <p id="call"></p>
+      </div>
+      <p id="headline" class="small"></p>
+      <p id="ai" class="small"></p>
+      <button class="big" id="read"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>Read this out loud</button>
+    </div>
+  </main>
+  <script src="owl.js"></script>
+  <script src="note.js"></script>
+</body>
+</html>

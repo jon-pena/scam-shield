@@ -1,0 +1,24 @@
+/* Ollie's note after a screenshot check. It fills the screen and stays put. */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; inset: 0; min-height: 0; touch-action: none; }
+#note { min-height: 0; }
+#note .band { flex: none; padding-block: max(0.9rem, env(safe-area-inset-top)) 1.9rem; text-align: center; }
+#note .owl { height: min(8rem, 17vh); margin-bottom: 0.4rem; }
+#note h1 { display: block; white-space: normal; font-size: 1.6rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
+#note .sheet { min-height: 0; padding-top: 0; }
+#note.long .sheet { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+#note.long #tag { margin-top: 1rem; }
+#tag {
+  width: fit-content; margin: -1.2rem auto 1.1rem; padding: 0.45rem 1.1rem;
+  font-weight: 700; color: #fff; background: var(--red); border-radius: 99px;
+}
+#tag:is([data-verdict="be_careful"], [data-verdict="failed"]) { color: var(--ink); background: #ffc42e; }
+#tag[data-verdict="looks_safe"] { background: #0b7a45; }
+#comfort { margin: 0 0 1rem; font-size: 1.05rem; font-weight: 500; }
+.now { margin-bottom: 1rem; padding: 0.9rem 1.1rem; background: var(--tint); border-radius: 1.1rem; }
+.now h2 { margin-bottom: 0.3rem; font-size: 0.95rem; letter-spacing: 0; color: var(--blue); }
+.now p { margin: 0; }
+#next { font-size: 1.15rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+#call { margin-top: 0.4rem; font-weight: 500; }
+#note .small { margin: 0 0 0.5rem; font-size: 0.9rem; color: var(--soft); }
+#read { min-height: 2.9rem; margin: 0.7rem 0 0; }
