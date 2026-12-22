@@ -13,7 +13,14 @@ Rules for your answer:
 - reasons: 1 to 3 short, plain sentences about what you noticed. No jargon: say "link", not "URL"; say "scam", not "phishing".
 - next_step: one clear, calm action they can take right now, such as "Don't tap the link. Call the number on the back of your bank card."
 - For phone calls, remind them that voices can be faked with AI: hang up, call the person back on a number they already know, and ask for the family safe word.
-- Write in a calm, kind tone. Never blame the person.`;
+- Write in a calm, kind tone. Never blame the person.
+
+AI check (ai_content), only when a picture is shared:
+- Look at any photo, video frame, face, voice-message transcript or product image in the picture and judge whether it shows signs of being made or altered with AI.
+- Signs include: a visible AI label or watermark (such as "Made with AI", "AI generated", "AI info", an AI app's logo or sparkle mark in a corner), warped or garbled text in the image, odd hands, fingers, teeth, ears or jewelry, skin that looks waxy or too smooth, mismatched lighting or shadows, blurry or melting backgrounds, repeated patterns, and a famous person promoting a miracle product, giveaway or investment.
+- ai_content.verdict: "likely_ai" when you see a clear AI label or several strong signs; "some_signs" when one or two signs could be AI; "no_clear_signs" when you looked and saw none; "not_applicable" when there is no photo, video or face to judge (for example a plain text message or email), or when no picture was shared.
+- Never say an image is definitely real. A good fake can show no signs at all.
+- ai_content.reason: one short, plain sentence about what you saw (or that there is no picture to judge).`;
 
 const OUTPUT_SCHEMA = {
   type: "object",
@@ -22,8 +29,17 @@ const OUTPUT_SCHEMA = {
     headline: { type: "string" },
     reasons: { type: "array", items: { type: "string" } },
     next_step: { type: "string" },
+    ai_content: {
+      type: "object",
+      properties: {
+        verdict: { type: "string", enum: ["likely_ai", "some_signs", "no_clear_signs", "not_applicable"] },
+        reason: { type: "string" },
+      },
+      required: ["verdict", "reason"],
+      additionalProperties: false,
+    },
   },
-  required: ["verdict", "headline", "reasons", "next_step"],
+  required: ["verdict", "headline", "reasons", "next_step", "ai_content"],
   additionalProperties: false,
 };
 
@@ -36,6 +52,7 @@ export const UNSURE_RESULT = {
 };
 
 const VERDICTS = new Set(["likely_scam", "be_careful", "looks_safe"]);
+const AI_VERDICTS = new Set(["likely_ai", "some_signs", "no_clear_signs", "not_applicable"]);
 
 export function normalizeResult(raw) {
   if (!raw || typeof raw !== "object" || !VERDICTS.has(raw.verdict)) return UNSURE_RESULT;
@@ -43,7 +60,12 @@ export function normalizeResult(raw) {
     ? raw.reasons.filter((r) => typeof r === "string" && r.trim()).slice(0, 3)
     : [];
   if (typeof raw.headline !== "string" || typeof raw.next_step !== "string") return UNSURE_RESULT;
-  return { verdict: raw.verdict, headline: raw.headline, reasons, next_step: raw.next_step };
+  const result = { verdict: raw.verdict, headline: raw.headline, reasons, next_step: raw.next_step };
+  const ai = raw.ai_content;
+  if (ai && AI_VERDICTS.has(ai.verdict) && ai.verdict !== "not_applicable" && typeof ai.reason === "string") {
+    result.ai = { verdict: ai.verdict, reason: ai.reason };
+  }
+  return result;
 }
 
 /** Builds the user content blocks from what the person shared. */

@@ -177,6 +177,13 @@ function renderResult(r) {
     return li;
   }));
   $("result-next").textContent = r.next_step;
+  const AI_TITLES = { likely_ai: "AI check: likely made with AI", some_signs: "AI check: some signs of AI", no_clear_signs: "AI check: no clear signs of AI" };
+  $("result-ai").hidden = !(r.ai && AI_TITLES[r.ai.verdict]);
+  if (r.ai && AI_TITLES[r.ai.verdict]) {
+    $("result-ai").className = `ai-check ${r.ai.verdict}`;
+    $("result-ai-title").textContent = AI_TITLES[r.ai.verdict];
+    $("result-ai-reason").textContent = r.ai.verdict === "no_clear_signs" ? `${r.ai.reason} Good fakes can still look real.` : r.ai.reason;
+  }
   show("result");
   history.length = 0;
   history.push("home");

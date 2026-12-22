@@ -226,3 +226,9 @@ a.big { text-decoration: none; }
 .howto li { margin-bottom: 0.8rem; }
 .family { margin-top: 1.5rem; background: #fff; border-radius: 12px; padding: 0.8rem 1rem; border: 2px solid #e2ddd3; }
 .family summary { font-weight: 700; cursor: pointer; }
+
+/* ---------- AI check ---------- */
+.ai-check { background: #eef3fb; border-left: 6px solid var(--blue); border-radius: 12px; padding: 0.5rem 1rem; margin-bottom: 1.25rem; }
+.ai-check h3 { margin: 0.4rem 0; }
+.ai-check.likely_ai { background: #fdeeee; border-left-color: #d0261c; }
+.ai-check.some_signs { background: #fff5e0; border-left-color: #b06d00; }
