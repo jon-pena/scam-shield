@@ -48,6 +48,7 @@ test("quick check answers with a picture only when asked", async () => {
     assert.match(words.headers.get("content-type"), /text\/plain/);
     const picture = await post("?picture=1&name=Rose&trusted=Sarah");
     assert.equal(picture.headers.get("content-type"), "image/png");
+    assert.match(picture.headers.get("content-disposition"), /filename="A note from Ollie\.png"/);
     assert.ok(isPng(Buffer.from(await picture.arrayBuffer())));
     const unreadable = await post("?picture=1", "application/octet-stream");
     assert.equal(unreadable.status, 400);

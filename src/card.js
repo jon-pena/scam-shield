@@ -13,7 +13,8 @@ const owl = vm.createContext({});
 vm.runInContext(readFileSync(file("public/owl.js"), "utf8"), owl);
 
 const W = 1080;
-const H = 1920;
+const H = 1960; // fills an iPhone screen under Quick Look's title bar
+const BOTTOM = 180; // Quick Look's round buttons cover the picture's bottom corners
 const PAD = 84;
 const INNER = W - PAD * 2;
 const INK = "#0d1540";
@@ -74,7 +75,7 @@ function paragraph(text, { x = PAD, y, size, weight = 500, fill = INK, width = I
   return { svg: spans.join(""), bottom: y + lines.length * step };
 }
 
-// The white sheet's contents. `scale` shrinks the words until a long answer fits.
+// The white sheet's contents. `scale` sizes the words: larger for a short answer, smaller for a long one.
 function sheet(r, look, trusted, top, scale) {
   const parts = [];
   let y = top;
@@ -117,11 +118,11 @@ export function cardSvg(result, { name = "", trusted = "" } = {}) {
   const sheetTop = tagTop + 48;
 
   let body;
-  for (let scale = 1; scale >= 0.5; scale -= 0.05) {
+  for (let scale = 1.2; scale >= 0.5; scale -= 0.05) {
     body = sheet(result, look, trusted, sheetTop + 96, scale);
-    if (body.bottom <= H - 60) break;
+    if (body.bottom <= H - BOTTOM) break;
   }
-  const height = Math.max(1500, Math.ceil(body.bottom + 72));
+  const height = Math.max(H, Math.ceil(body.bottom + BOTTOM));
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${height}" viewBox="0 0 ${W} ${height}" font-family="Lexend">
     <rect width="${W}" height="${height}" fill="#2036e0"/>
