@@ -56,6 +56,9 @@ export function quickText(r) {
 
 const TOO_MANY = { error: "Too many checks right now. Please wait a little and try again, or call your trusted person." };
 
+// The iPhone shows the file's name as the title above the picture.
+const PICTURE_TITLE = "A note from Ollie";
+
 // Picture answers for when no check was made.
 const UNREADABLE = { ...UNSURE_RESULT, headline: "I couldn't read that picture.", next_step: "Take a new screenshot and try again. Until then, don't tap any links or send money." };
 const BUSY = { ...UNSURE_RESULT, headline: "I've had a lot of checks to do.", next_step: "Wait a little and try again. Until then, don't tap any links or send money." };
@@ -103,7 +106,7 @@ export function createApp({ checkMessage, scanImage }, allow = createLimiter({
         if (req.query.picture === "1") {
           try {
             const people = { name: cleanName(req.query.name), trusted: cleanName(req.query.trusted) };
-            return res.type("png").set("Cache-Control", "no-store").send(cardPng(result, people));
+            return res.type("png").set({ "Cache-Control": "no-store", "Content-Disposition": `inline; filename="${PICTURE_TITLE}.png"` }).send(cardPng(result, people));
           } catch (err) {
             logError(err); // the words still get through if the drawing fails
           }
