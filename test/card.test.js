@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createApp } from "../server.js";
-import { cardPng, cardSvg, cleanName } from "../src/card.js";
+import { cardPng, cardSvg } from "../src/card.js";
+import { createNotes } from "../src/notes.js";
+import { cleanName } from "../src/words.js";
 import { normalizeResult } from "../src/checker.js";
 
 const scam = { verdict: "likely_scam", headline: "Fake delivery text.", reasons: [], next_step: "Don't tap the link.", comfort: "You haven't done anything wrong." };
@@ -60,4 +62,35 @@ test("quick check answers with a picture only when asked", async () => {
   } finally {
     server.close();
   }
+});
+
+test("quick check answers with a page address, and the page can get its words", async () => {
+  const server = createApp({ checkMessage: async () => scam, scanImage: async () => ({}) }).listen(0);
+  const base = `http://localhost:${server.address().port}`;
+  const getNote = (id) => fetch(`${base}/api/note`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+  try {
+    const res = await fetch(`${base}/api/quick-check?page=1&name=Rose&trusted=Sarah`, { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: "bytes" });
+    const [page, id] = (await res.text()).split("#");
+    assert.equal(page, `${base}/note.html`);
+    const words = await (await getNote(id)).json();
+    assert.equal(words.hello, "Good thing you checked, Rose.");
+    assert.equal(words.nextStep, scam.next_step);
+    assert.equal(words.call, "Not sure? Call Sarah.");
+    assert.equal((await getNote("made-up")).status, 404);
+    assert.equal((await getNote(undefined)).status, 404);
+  } finally {
+    server.close();
+  }
+});
+
+test("notes are forgotten after a while and never pile up", () => {
+  let t = 0;
+  const notes = createNotes({ ttl: 100, max: 2, now: () => t });
+  const first = notes.add({ n: 1 });
+  notes.add({ n: 2 });
+  const third = notes.add({ n: 3 });
+  assert.equal(notes.get(first), undefined);
+  assert.equal(notes.get(third).n, 3);
+  t = 100;
+  assert.equal(notes.get(third), undefined);
 });

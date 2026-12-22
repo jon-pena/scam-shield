@@ -3,7 +3,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import { createChecker, UNSURE_RESULT } from "./src/checker.js";
 import { demoCheck, demoScan } from "./src/demo.js";
 import { createScanner, SCAN_FAILED } from "./src/scanner.js";
-import { cardPng, cleanName } from "./src/card.js";
+import { cardPng } from "./src/card.js";
+import { createNotes } from "./src/notes.js";
+import { cleanName, noteWords } from "./src/words.js";
 import { createLimiter } from "./src/limits.js";
 
 const MAX_TEXT = 20_000;
@@ -68,6 +70,7 @@ export function createApp({ checkMessage, scanImage }, allow = createLimiter({
   perDay: Number(process.env.CHECKS_PER_DAY) || 300,
 })) {
   const app = express();
+  const notes = createNotes();
   app.set("trust proxy", 1); // hosting services put the app behind one proxy
   app.use(express.json({ limit: "8mb" }));
   app.use(express.static("public"));
@@ -76,6 +79,14 @@ export function createApp({ checkMessage, scanImage }, allow = createLimiter({
   app.get("/api/config", (req, res) => {
     const url = process.env.SHORTCUT_URL || "";
     res.json({ shortcutUrl: /^https:\/\/(www\.)?icloud\.com\/shortcuts\//.test(url) ? url : "" });
+  });
+
+  // The words for note.html. The id is in the body to keep it out of the hosting logs.
+  app.post("/api/note", (req, res) => {
+    const words = notes.get(req.body?.id);
+    res.set("Cache-Control", "no-store");
+    if (!words) return res.status(404).json({ error: "That note is gone." });
+    res.json(words);
   });
 
   app.post("/api/check", async (req, res) => {
@@ -94,7 +105,9 @@ export function createApp({ checkMessage, scanImage }, allow = createLimiter({
   // message (text/plain, or JSON {"text": "..."}). The answer is short plain text that fits in a notification or alert.
   // With ?quiet=1 a message with no scam signs gets an empty answer, so an automation that checks
   // every incoming text only speaks up when something is wrong.
-  // With ?picture=1 the answer is a PNG of Ollie the owl instead, for the Quick Look action. Add
+  // With ?picture=1 the answer is a PNG of Ollie the owl instead, for the Quick Look action.
+  // With ?page=1 the answer is the address of a page with the same note, for the Show Web Page action,
+  // which stays still on the screen. Both take
   // &name=Rose to greet the person and &trusted=Sarah to suggest who to call.
   app.post(
     "/api/quick-check",
@@ -103,9 +116,13 @@ export function createApp({ checkMessage, scanImage }, allow = createLimiter({
     async (req, res) => {
       const mediaType = (req.get("content-type") || "").split(";")[0].trim();
       const answer = (result, text) => {
+        const people = { name: cleanName(req.query.name), trusted: cleanName(req.query.trusted) };
+        if (req.query.page === "1") {
+          // The id goes after the #, which browsers don't send, so it stays out of the hosting logs.
+          return res.type("text").set("Cache-Control", "no-store").send(`${req.protocol}://${req.get("host")}/note.html#${notes.add(noteWords(result, people))}`);
+        }
         if (req.query.picture === "1") {
           try {
-            const people = { name: cleanName(req.query.name), trusted: cleanName(req.query.trusted) };
             return res.type("png").set({ "Cache-Control": "no-store", "Content-Disposition": `inline; filename="${PICTURE_TITLE}.png"` }).send(cardPng(result, people));
           } catch (err) {
             logError(err); // the words still get through if the drawing fails

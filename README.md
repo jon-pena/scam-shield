@@ -80,6 +80,10 @@ In the shortcut, make two changes:
 1. **Get Contents of URL**: `https://<your-site>/api/quick-check?picture=1&name=Rose&trusted=Sarah`. `name` is who the phone belongs to and `trusted` is who they should call. Both are optional; use first names, and write a space as `%20`.
 2. Swap **Show Alert** for **Quick Look** with Contents of URL. Alerts can only show words.
 
+#### Or a page that stays still
+
+The iPhone lets people drag and zoom a picture. To show the same note as a fixed page, use `?page=1` in place of `?picture=1`, and **Show Web Page** in place of **Quick Look**. The answer is then the address of a page. The server keeps the note's words (never the screenshot) in memory for 15 minutes so the page can show them; after that, or if the server restarts, the page asks the person to check again.
+
 The names are part of the web address, so the hosting service may keep them in its logs. They are not sent to Claude.
 
 The picture is drawn in `src/card.js`. Its fonts in `assets/fonts` are fixed-weight copies of `public/fonts/lexend.woff2`.
