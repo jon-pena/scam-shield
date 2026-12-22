@@ -21,6 +21,7 @@
     <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4.5 3.800-7 8-7s7.400 2.5 8 7"/></symbol>
     <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
     <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-4 3 2.5L16.5 11l4.5 4.5"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
@@ -39,32 +40,38 @@
   <header>
     <button id="back" class="back" hidden><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>Back</button>
     <h1><svg class="logo" aria-hidden="true"><use href="#shield"/></svg>Scam Shield</h1>
+    <button id="menu" class="menu" data-go="more" aria-label="More"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
   </header>
 
   <main>
     <!-- Home -->
     <section id="home" class="screen">
-      <div class="band hero">
-        <div class="shield-art" aria-hidden="true"><i class="ring"></i><i class="ring"></i><svg class="shield"><use href="#shield"/></svg><i class="beam"></i></div>
-        <h2>Is this a scam?</h2>
-        <p class="lead">Check before you tap, pay or reply.</p>
-        <button class="big accent" data-go="scanner"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg>Scan with camera</button>
+      <div class="band">
+        <h2>You're protected</h2>
+        <p class="lead">Not sure? Show it to Ollie.</p>
       </div>
+      <div class="perch"><div class="owl" data-mood="calm"></div></div>
       <div class="sheet">
-        <div class="tiles">
-          <button class="tile" data-go="message"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><b>Message</b><small>Text, email or pop-up</small></button>
-          <button class="tile" data-go="call"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><b>Phone call</b><small>Answer 5 questions</small></button>
-        </div>
-        <div class="rows">
-          <button class="row" id="call-trusted-home"><svg class="icon" aria-hidden="true"><use href="#i-person"/></svg><span><b class="call-label">Call my trusted person</b><small id="trusted-note">Add someone you trust</small></span><svg class="icon chev" aria-hidden="true"><use href="#i-next"/></svg></button>
-          <button class="row" data-go="safeword"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg><span><b>Family safe word</b><small>Stop fake voice calls</small></span><svg class="icon chev" aria-hidden="true"><use href="#i-next"/></svg></button>
-          <button class="row" data-go="screenshots"><svg class="icon" aria-hidden="true"><use href="#i-shot"/></svg><span><b>Check my screenshots</b><small>Check what is on your screen</small></span><svg class="icon chev" aria-hidden="true"><use href="#i-next"/></svg></button>
-        </div>
-        <aside class="tip">
-          <h3>Tip of the week</h3>
-          <p id="tip-text"></p>
-        </aside>
-        <button class="link" id="trusted-edit" data-go="trusted" hidden>Change trusted person</button>
+        <button class="big accent" data-go="choose"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg>Check something</button>
+        <button class="person" id="call-trusted-home">
+          <span class="face"><svg class="icon" aria-hidden="true"><use href="#i-person"/></svg></span>
+          <span><b class="call-label">Call my trusted person</b><small class="call-note"></small></span>
+          <span class="dial"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span>
+        </button>
+        <button class="tally" data-go="checks"><span id="tally"></span><svg class="icon chev" aria-hidden="true"><use href="#i-next"/></svg></button>
+      </div>
+    </section>
+
+    <!-- Choose what to check -->
+    <section id="choose" class="screen" hidden>
+      <div class="band beside">
+        <h2>What shall we check?</h2>
+        <div class="owl" data-mood="calm"></div>
+      </div>
+      <div class="sheet options">
+        <button class="option accent" data-go="scanner"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span><b>Point the camera</b><small>At a letter, pop-up or screen</small></span></button>
+        <button class="option" data-go="message"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><span><b>A message</b><small>Text or email</small></span></button>
+        <button class="option" data-go="call"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span><b>A phone call</b><small>Answer 5 quick questions</small></span></button>
       </div>
     </section>
 
@@ -100,7 +107,11 @@
           <p id="scan-next"></p>
         </div>
         <ol id="scan-findings" class="findings"></ol>
-        <button class="big primary" id="call-trusted-scan"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span class="call-label">Call my trusted person</span></button>
+        <button class="person strong" id="call-trusted-scan">
+          <span class="face"><svg class="icon" aria-hidden="true"><use href="#i-person"/></svg></span>
+          <span><b class="call-label">Call my trusted person</b><small class="call-note"></small></span>
+          <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+        </button>
         <button class="big" id="scan-read"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>Read this out loud</button>
         <button class="big" id="scan-again"><svg class="icon" aria-hidden="true"><use href="#i-again"/></svg>Scan again</button>
       </div>
@@ -168,33 +179,69 @@
     <!-- Waiting -->
     <section id="waiting" class="screen" hidden>
       <div class="band">
-        <div class="shield-art" aria-hidden="true"><i class="ring"></i><i class="ring"></i><svg class="shield"><use href="#shield"/></svg><i class="beam"></i></div>
-        <h2>Checking…</h2>
+        <h2>Let me look…</h2>
         <p class="lead">This takes a few seconds.</p>
+        <div class="owl" data-mood="look"></div>
+        <div class="note" aria-hidden="true"><p id="waiting-note"></p><i class="beam"></i></div>
       </div>
     </section>
 
     <!-- Result -->
     <section id="result" class="screen" hidden>
       <div class="band">
-        <svg class="verdict-icon icon" aria-hidden="true"><use id="verdict-icon" href="#i-alert"/></svg>
+        <div class="owl" id="result-owl" data-mood="calm"></div>
         <h2 id="verdict"></h2>
         <p id="result-headline" class="lead"></p>
       </div>
       <div class="sheet">
-        <div class="next-step">
-          <h3>What to do</h3>
-          <p id="result-next"></p>
-        </div>
+        <h3 class="visually-hidden">What to do</h3>
+        <p id="result-next" class="todo"></p>
+        <button class="person strong" id="call-trusted-result">
+          <span class="face"><svg class="icon" aria-hidden="true"><use href="#i-person"/></svg></span>
+          <span><b class="call-label">Call my trusted person</b><small class="call-note"></small></span>
+          <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+        </button>
         <h3>Why we think so</h3>
         <ul id="result-reasons" class="reasons"></ul>
         <div id="result-ai" class="ai-check" hidden>
           <h3 id="result-ai-title"></h3>
           <p id="result-ai-reason"></p>
         </div>
-        <button class="big primary" id="call-trusted-result"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span class="call-label">Call my trusted person</span></button>
         <button class="big" id="read-aloud"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>Read this out loud</button>
         <button class="big" data-go="home">Done</button>
+      </div>
+    </section>
+
+    <!-- Past checks -->
+    <section id="checks" class="screen" hidden>
+      <div class="band beside">
+        <div>
+          <h2 id="checks-title"></h2>
+          <p id="checks-lead" class="lead"></p>
+        </div>
+        <div class="owl" data-mood="happy"></div>
+      </div>
+      <div class="sheet">
+        <div id="checks-list"></div>
+        <button class="big accent" id="checks-start" data-go="choose"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg>Check something</button>
+        <p class="hint" id="checks-hint">This list stays on this phone only.</p>
+        <button class="link" id="checks-clear">Clear this list</button>
+      </div>
+    </section>
+
+    <!-- More -->
+    <section id="more" class="screen" hidden>
+      <div class="band"><h2>More</h2></div>
+      <div class="sheet">
+        <div class="rows">
+          <button class="row" data-go="safeword"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg><span><b>Family safe word</b><small>Stop fake voice calls</small></span><svg class="icon chev" aria-hidden="true"><use href="#i-next"/></svg></button>
+          <button class="row" data-go="screenshots"><svg class="icon" aria-hidden="true"><use href="#i-shot"/></svg><span><b>Check my screenshots</b><small>Check what is on your screen</small></span><svg class="icon chev" aria-hidden="true"><use href="#i-next"/></svg></button>
+          <button class="row" data-go="trusted"><svg class="icon" aria-hidden="true"><use href="#i-person"/></svg><span><b>Trusted person</b><small>Change their name, number or photo</small></span><svg class="icon chev" aria-hidden="true"><use href="#i-next"/></svg></button>
+        </div>
+        <aside class="tip">
+          <h3>Tip of the week</h3>
+          <p id="tip-text"></p>
+        </aside>
       </div>
     </section>
 
@@ -257,6 +304,11 @@
       </div>
       <div class="sheet">
       <form id="trusted-form">
+        <label class="photo-pick file-label">
+          <span class="face"><svg class="icon" aria-hidden="true"><use href="#i-person"/></svg></span>
+          <b id="trusted-photo-label">Add their photo</b>
+          <input id="trusted-photo" type="file" accept="image/*" class="visually-hidden">
+        </label>
         <label for="trusted-name" class="field-label">Their name</label>
         <input id="trusted-name" type="text" autocomplete="name">
         <label for="trusted-phone" class="field-label">Their phone number</label>
@@ -267,6 +319,7 @@
     </section>
   </main>
 
+  <script src="owl.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
