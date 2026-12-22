@@ -9,9 +9,10 @@ const file = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const WIDTHS = JSON.parse(readFileSync(file("assets/fonts/lexend-widths.json"), "utf8"));
 const FONT_FILES = [file("assets/fonts/lexend-500.ttf"), file("assets/fonts/lexend-700.ttf")];
 
-// The same drawing the app uses, so Ollie looks identical in both places.
+// The same drawing the app uses, so Ollie looks identical everywhere.
 const owl = vm.createContext({});
 vm.runInContext(readFileSync(file("public/owl.js"), "utf8"), owl);
+export const owlSvg = (mood) => owl.owlSvg(mood);
 
 const W = 1080;
 const H = 1960; // fills an iPhone screen under Quick Look's title bar
@@ -28,14 +29,14 @@ const TAGS = {
   failed: { fill: "#ffc42e", ink: INK },
 };
 
-const xml = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+export const xml = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // Leaves out characters the font can't draw, such as emoji, so they don't show up as empty boxes.
 const drawable = (s) => [...s.normalize("NFC").replace(/\s+/g, " ")].filter((c) => c in WIDTHS[500]).join("").replace(/ +/g, " ").trim();
 
 const measure = (s, size, weight) => [...s].reduce((sum, c) => sum + (WIDTHS[weight][c] ?? 0.6), 0) * size;
 
-function wrap(text, size, weight, width) {
+export function wrap(text, size, weight, width) {
   const lines = [];
   let line = "";
   for (let word of drawable(text).split(" ")) {
@@ -115,7 +116,7 @@ export function cardSvg(result, people) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${height}" viewBox="0 0 ${W} ${height}" font-family="Lexend">
     <rect width="${W}" height="${height}" fill="#2036e0"/>
     <circle cx="540" cy="290" r="300" fill="#3148ef"/>
-    ${owl.owlSvg(words.mood).replace("<svg ", '<svg x="265" y="54" width="550" height="424" overflow="visible" ')}
+    ${owlSvg(words.mood).replace("<svg ", '<svg x="265" y="54" width="550" height="424" overflow="visible" ')}
     ${hello.svg}
     <path d="M0 ${sheetTop + 60}a60 60 0 0 1 60-60h960a60 60 0 0 1 60 60V${height}H0Z" fill="#fff"/>
     <rect x="${(W - tagWidth) / 2}" y="${tagTop}" width="${tagWidth}" height="96" rx="48" fill="${tag.fill}"/>

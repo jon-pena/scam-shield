@@ -82,7 +82,11 @@ In the shortcut, make two changes:
 
 #### Or a page that stays still
 
-The iPhone lets people drag and zoom a picture. To show the same note as a fixed page, use `?page=1` in place of `?picture=1`, and **Show Web Page** in place of **Quick Look**. The answer is then the address of a page. The server keeps the note's words (never the screenshot) in memory for 15 minutes so the page can show them; after that, or if the server restarts, the page asks the person to check again.
+The iPhone lets people drag and zoom a picture. To show the same note as a fixed page, use `?page=1` in place of `?picture=1`, and end the shortcut with **Get URLs from Input** (Contents of URL) and then **Show Web Page** (URLs) in place of **Quick Look**. Without the first, the phone shows the address as plain words. The answer is then the address of a page. The server keeps the note's words (never the screenshot) in memory for 15 minutes so the page can show them; after that, or if the server restarts, the page asks the person to check again.
+
+#### Or a file, with no web address on the screen
+
+**Show Web Page** always shows the site's address at the top. With `?file=1` the answer is the same note as one HTML file, and **Quick Look** with Contents of URL shows it under the title "A note from Ollie". It has no "Read this out loud" button, because Quick Look doesn't run scripts.
 
 The names are part of the web address, so the hosting service may keep them in its logs. They are not sent to Claude.
 

@@ -94,3 +94,19 @@ test("notes are forgotten after a while and never pile up", () => {
   t = 100;
   assert.equal(notes.get(third), undefined);
 });
+
+test("quick check can answer with one self-contained file", async () => {
+  const tricky = { ...scam, headline: "Tap <script>alert(1)</script> & win" };
+  const server = createApp({ checkMessage: async () => tricky, scanImage: async () => ({}) }).listen(0);
+  try {
+    const res = await fetch(`http://localhost:${server.address().port}/api/quick-check?file=1&name=Rose`, { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: "bytes" });
+    assert.match(res.headers.get("content-type"), /text\/html/);
+    assert.match(res.headers.get("content-disposition"), /^attachment; filename="A note from Ollie\.html"$/);
+    const html = await res.text();
+    assert.ok(html.includes("Good thing you checked, Rose."));
+    assert.ok(!html.includes("<script"));
+    assert.ok(!/(src|href)="?http/.test(html));
+  } finally {
+    server.close();
+  }
+});
