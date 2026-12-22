@@ -49,6 +49,7 @@ const OUTPUT_SCHEMA = {
 };
 
 export const SCAN_FAILED = {
+  failed: true, // not a real answer, so the app leaves it out of the past checks
   verdict: "be_careful",
   headline: "We couldn't scan this one.",
   next_step: "Don't tap any links or send money. Ask your trusted person to look at it.",

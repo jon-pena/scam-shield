@@ -89,40 +89,87 @@ button, .file-label { font-family: inherit; font-size: inherit; cursor: pointer;
 .big.primary { color: #fff; background: var(--action); }
 .big.accent { color: var(--ink); background: var(--yellow); }
 .big.ghost { color: #fff; background: rgba(255, 255, 255, 0.14); }
-.big:active, .tile:active, .row:active { transform: scale(0.975); }
+.big:active, .person:active, .option:active, .row:active { transform: scale(0.975); }
 .link { display: block; margin: 0.8rem auto 0; padding: 0.7rem; color: var(--blue); background: none; border: 0; text-decoration: underline; text-underline-offset: 0.2em; }
 :is(button, a, input, textarea, summary):focus-visible, .file-label:focus-within, fieldset label:focus-within {
   outline: 4px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px #fff;
 }
 
-/* ---------- Shield picture ---------- */
-.shield-art { position: absolute; width: min(10.5rem, 50vw); aspect-ratio: 200 / 224; pointer-events: none; }
-.shield { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ring { position: absolute; inset: -22%; border-radius: 50%; background: rgba(255, 255, 255, 0.07); }
-.ring + .ring { inset: -50%; }
-.beam {
-  position: absolute; inset: 0 -5%;
-  border-top: 0.3rem solid var(--yellow); animation: beam 3.6s ease-in-out infinite;
-}
-@keyframes beam { 0%, 100% { transform: translateY(8%); } 50% { transform: translateY(90%); } }
+/* ---------- Ollie the owl ---------- */
+.owl svg { display: block; height: 100%; margin: 0 auto; overflow: visible; }
+.owl .wing { transform-origin: 40px 124px; }
+.owl .eyes { transform-box: fill-box; transform-origin: center; }
+.owl:is([data-mood="calm"], [data-mood="unsure"]) .eyes { animation: owl-blink 4.5s infinite; }
+.owl[data-mood="look"] .eyes { animation: read 1.8s ease-in-out infinite; }
+.owl[data-mood="happy"] .wing { animation: flap 1.4s ease-in-out infinite; }
+.owl[data-mood="alarm"] .wing { animation: flap 0.5s ease-in-out infinite; }
+@keyframes owl-blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.1); } }
+@keyframes read { 0%, 100% { transform: translateX(-7px); } 50% { transform: translateX(7px); } }
+@keyframes flap { 50% { transform: rotate(14deg); } }
 
 /* ---------- Home ---------- */
-/* Clipped at the sides only, so the circles carry on up behind the header. */
-.hero, #waiting .band { overflow: hidden; overflow: clip visible; }
-.hero { padding-block: 1.2rem 1.4rem; }
-.hero .shield-art { right: max(-1.6rem, calc(50% - 17rem)); top: -0.6rem; }
-.hero h2 { position: relative; max-width: 11rem; font-size: 2.35rem; line-height: 1.04; }
-.hero .lead { position: relative; max-width: 9.5rem; margin: 0.7rem 0 1.4rem; }
-.hero .big { position: relative; min-height: 3.9rem; margin: 0; font-size: 1.2rem; }
-.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
-.tile {
-  display: flex; flex-direction: column; align-items: flex-start; padding: 0.9rem;
-  text-align: left; color: var(--ink); background: var(--tint); border: 0; border-radius: 1.1rem;
+.menu {
+  display: grid; place-items: center; width: 2.7rem; height: 2.7rem; padding: 0;
+  color: inherit; background: rgba(255, 255, 255, 0.18); border: 0; border-radius: 50%;
+}
+#home .band { padding-block: 0.4rem 0; }
+#home h2 { font-size: 2.05rem; }
+.perch { position: relative; flex: 1; min-height: 8.5rem; overflow: hidden; }
+.perch .owl { position: absolute; left: 0; right: 0; bottom: -2.4rem; height: min(17rem, 34vh); min-height: 11rem; }
+#home .sheet { flex: none; padding-bottom: max(0.6rem, env(safe-area-inset-bottom)); }
+#home .big { min-height: 3.8rem; font-size: 1.2rem; border-radius: 1.2rem; }
+.person {
+  display: flex; align-items: center; gap: 0.8rem; width: 100%; padding: 0.6rem 0.8rem 0.6rem 0.6rem;
+  text-align: left; color: var(--ink); background: var(--tint); border: 0; border-radius: 1.3rem;
   transition: transform 0.12s;
 }
-.tile .icon { width: 2rem; height: 2rem; margin-bottom: 0.6rem; color: var(--blue); }
-.tile b { font-size: 1.1rem; font-weight: 600; }
-small { font-size: 0.8rem; line-height: 1.35; color: var(--soft); }
+.person > span:nth-child(2) { flex: 1; min-width: 0; }
+.person b { display: block; font-size: 1.15rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.person small { font-size: 0.9rem; }
+.face {
+  flex: none; display: grid; place-items: center; width: 4.4rem; height: 4.4rem;
+  color: var(--blue); background: #fff center / cover; border: 4px solid #fff; border-radius: 50%;
+}
+.face .icon { width: 2.4rem; height: 2.4rem; }
+.face.has-photo .icon { display: none; }
+.dial { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; color: #fff; background: var(--blue); border-radius: 50%; }
+.person.strong { margin-bottom: 1.6rem; padding-right: 1.1rem; color: #fff; background: var(--ink); }
+.person.strong small { color: #fff; }
+.person.strong > .icon { width: 1.8rem; height: 1.8rem; color: var(--yellow); }
+.person.strong .face { width: 5rem; height: 5rem; border-color: var(--yellow); }
+.tally {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3.4rem; padding: 0.4rem 0.3rem;
+  text-align: left; color: var(--ink); background: none; border: 0;
+}
+.tally b { font-weight: 700; }
+.tally .caught { color: var(--red); }
+.chev { width: 1.1rem; height: 1.1rem; color: var(--soft); }
+
+/* ---------- Choose what to check, past checks ---------- */
+.beside { overflow: hidden; overflow: clip visible; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-block: 0.4rem 1rem; }
+.beside > :first-child { flex: 1; min-width: 0; }
+.beside .owl { flex: none; height: 8rem; margin: 0 -1.6rem 0 -1.8rem; }
+.options { display: flex; flex-direction: column; gap: 0.7rem; }
+.option {
+  flex: 1; display: flex; align-items: center; gap: 0.9rem; min-height: 6rem; max-height: 9rem; padding: 0.8rem 1rem;
+  text-align: left; color: var(--ink); background: var(--tint); border: 0; border-radius: 1.3rem;
+  transition: transform 0.12s;
+}
+.option.accent { background: var(--yellow); }
+.option .icon { width: 2.4rem; height: 2.4rem; color: var(--blue); }
+.option.accent .icon, .option.accent small { color: var(--ink); }
+.option b { display: block; font-size: 1.2rem; font-weight: 600; }
+.option small { font-size: 0.9rem; }
+.dot { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; color: #fff; border-radius: 50%; }
+.dot .icon { width: 1.3rem; height: 1.3rem; stroke-width: 3.2; }
+.dot.red { background: var(--red); }
+.dot.amber { color: var(--ink); background: #ffc42e; }
+.dot.green { background: #0b7a45; }
+#checks .sheet { padding-top: 0.6rem; }
+#checks-start { margin-top: 0.8rem; }
+#checks-hint { margin-top: 1.2rem; text-align: center; }
+
+/* ---------- More ---------- */
 .rows { margin: 0.6rem 0 1.2rem; }
 .row {
   display: flex; align-items: center; gap: 0.9rem; width: 100%; min-height: 4rem; padding: 0.7rem 0.1rem;
@@ -130,10 +177,9 @@ small { font-size: 0.8rem; line-height: 1.35; color: var(--soft); }
   transition: transform 0.12s;
 }
 .row:last-child { border-bottom: 0; }
-.row > .icon:first-child { color: var(--blue); }
+.row > .icon:first-child { width: 2rem; height: 2rem; color: var(--blue); }
 .row span { flex: 1; min-width: 0; }
 .row b { display: block; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.row .chev { width: 1.1rem; height: 1.1rem; color: var(--soft); }
 .tip { padding: 1rem 1.1rem; background: #fff3c9; border-radius: 1.1rem; }
 .tip h3 { margin-bottom: 0.25rem; font-size: 1rem; }
 .tip p { margin: 0; }
@@ -164,21 +210,29 @@ fieldset input:checked + span { color: #fff; background: var(--blue); }
 fieldset input:checked + span::before { content: "✓"; position: absolute; left: 1rem; }
 .error { margin: 0 0 1rem; padding: 0.8rem 1rem; font-weight: 600; color: #97101b; background: #ffe6e6; border-radius: 0.9rem; }
 
+.photo-pick { display: flex; align-items: center; gap: 1rem; position: relative; margin-bottom: 1.3rem; padding: 0.7rem; color: var(--blue); background: var(--tint); border-radius: 1.3rem; }
+.photo-pick .face { width: 5.4rem; height: 5.4rem; }
+.photo-pick b { font-size: 1.1rem; font-weight: 600; }
+
 /* ---------- Waiting ---------- */
-#waiting .band { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 6rem; text-align: center; }
-#waiting .shield-art { position: relative; margin-bottom: 3.5rem; }
-#waiting .beam { animation-duration: 1.8s; }
+#waiting .band { flex: 1; padding-top: 1.2rem; text-align: center; }
+#waiting h2 { font-size: 2.1rem; }
+#waiting .owl { height: 13rem; margin-top: 1.6rem; }
+.note {
+  position: relative; width: 12.5rem; height: 8.8rem; margin: -2.8rem auto 0; padding: 1.1rem;
+  text-align: left; color: var(--ink); background: #fff; border-radius: 1.2rem 1.2rem 1.2rem 0.3rem; transform: rotate(-3deg);
+}
+.note p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; margin: 0; overflow: hidden; font-size: 0.95rem; overflow-wrap: anywhere; }
+.note p:empty { height: 100%; background: repeating-linear-gradient(var(--line) 0 0.6rem, #fff 0.6rem 1.5rem); }
+.beam { position: absolute; inset: 0.6rem -0.7rem; border-top: 0.3rem solid var(--yellow); animation: beam 2.4s ease-in-out infinite; }
+@keyframes beam { 50% { transform: translateY(100%); } }
 
 /* ---------- Result ---------- */
-#result .band { padding-bottom: 1.8rem; }
-#result h2 { font-size: 2.6rem; line-height: 1.05; }
-#result .lead { font-size: 1.15rem; }
-.verdict-icon {
-  display: block; width: 4.6rem; height: 4.6rem; margin-bottom: 0.9rem; padding: 0.9rem;
-  color: var(--tone); background: var(--on-tone); border-radius: 50%; stroke-width: 3.2;
-  animation: pop 0.45s cubic-bezier(0.2, 1.5, 0.4, 1);
-}
-@keyframes pop { from { transform: scale(0.4); } }
+#result .band { padding-top: 0; text-align: center; }
+#result .owl { height: 10.5rem; margin-bottom: 0.6rem; }
+#result h2 { font-size: 2.1rem; white-space: pre-line; }
+#result .lead { font-size: 1.05rem; text-wrap: balance; }
+.todo { margin: 0 0 1.1rem; font-size: 1.15rem; font-weight: 600; line-height: 1.4; }
 .next-step { margin-bottom: 1.4rem; padding: 1rem 1.1rem; background: #fff3c9; border-radius: 1.1rem; }
 .next-step h3 { margin-bottom: 0.25rem; font-size: 1rem; }
 .next-step p { margin: 0; font-size: 1.15rem; font-weight: 600; line-height: 1.4; }

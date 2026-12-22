@@ -14,6 +14,9 @@ const VERDICT_LABELS = {
   looks_safe: "Looks safe",
 };
 
+// The big words on the result screen, and how Ollie reacts.
+const VERDICT_TITLES = { ...VERDICT_LABELS, likely_scam: "Stop!\nLikely a scam" };
+const VERDICT_MOODS = { likely_scam: "alarm", be_careful: "unsure", looks_safe: "happy" };
 const VERDICT_ICONS = { likely_scam: "stop", be_careful: "alert", looks_safe: "check", cant_read: "alert" };
 // Each screen's background colour; the result screen takes its colour from the verdict.
 const VERDICT_TONES = { likely_scam: "red", be_careful: "amber", looks_safe: "green" };
@@ -37,7 +40,9 @@ function show(id, { push = true } = {}) {
   document.body.dataset.screen = id;
   if (id !== "result") setTone(id === "scanner" ? "dark" : "blue");
   $("back").hidden = id === "home" || id === "waiting";
-  if (id === "home") history.length = 0;
+  $("menu").hidden = id !== "home";
+  if (id === "home") { history.length = 0; renderTally(); }
+  if (id === "checks") renderChecks();
   if (id === "safeword") renderSafeWord();
   if (id === "trusted") renderTrusted();
   if (id === "screenshots") renderShortcutSetup();
@@ -65,6 +70,38 @@ const store = {
 function renderTrusted() {
   $("trusted-name").value = store.get("trustedName");
   $("trusted-phone").value = store.get("trustedPhone");
+  renderTrustedPhotoLabel();
+}
+$("trusted-photo").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    store.set("trustedPhoto", await squarePhoto(file));
+  } catch {
+    return showError("trusted", "That photo didn't work. Please try another one.");
+  }
+  updateTrustedButtons();
+  renderTrustedPhotoLabel();
+});
+function renderTrustedPhotoLabel() {
+  $("trusted-photo-label").textContent = store.get("trustedPhoto") ? "Change their photo" : "Add their photo";
+}
+/** Crops the middle of a photo to a small square, so it fits in the phone's storage. */
+function squarePhoto(file, side = 320) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const crop = Math.min(img.width, img.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = side;
+      canvas.getContext("2d").drawImage(img, (img.width - crop) / 2, (img.height - crop) / 2, crop, crop, 0, 0, side, side);
+      URL.revokeObjectURL(img.src);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
 }
 $("trusted-form").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -74,12 +111,16 @@ $("trusted-form").addEventListener("submit", (e) => {
   show("home");
 });
 function updateTrustedButtons() {
-  const name = store.get("trustedName");
-  const label = name ? `Call ${name}` : "Call my trusted person";
-  document.querySelectorAll(".call-label").forEach((el) => (el.textContent = label));
   const ready = !!store.get("trustedPhone");
-  $("trusted-note").textContent = ready ? "Your trusted person" : "Add someone you trust";
-  $("trusted-edit").hidden = !ready;
+  const label = ready ? `Call ${store.get("trustedName") || "my trusted person"}` : "Add someone you trust";
+  document.querySelectorAll(".call-label").forEach((el) => (el.textContent = label));
+  document.querySelectorAll(".call-note").forEach((el) => (el.textContent = ready ? "Tap to call" : "For quick help"));
+  document.querySelectorAll(".dial").forEach((el) => (el.hidden = !ready));
+  const photo = store.get("trustedPhoto");
+  document.querySelectorAll(".face").forEach((el) => {
+    el.style.backgroundImage = photo ? `url(${photo})` : "";
+    el.classList.toggle("has-photo", !!photo);
+  });
 }
 function callTrusted() {
   const phone = store.get("trustedPhone").replace(/[^\d+]/g, "");
@@ -89,6 +130,67 @@ function callTrusted() {
 $("call-trusted-home").addEventListener("click", callTrusted);
 $("call-trusted-result").addEventListener("click", callTrusted);
 $("call-trusted-scan").addEventListener("click", callTrusted);
+
+// ---------- Past checks ----------
+// Only the answers are kept, never the message or picture that was checked.
+const MAX_CHECKS = 50;
+function readChecks() {
+  try {
+    const saved = JSON.parse(store.get("checks"));
+    if (Array.isArray(saved?.list)) return saved;
+  } catch { /* nothing saved yet */ }
+  return { total: 0, scams: 0, list: [] };
+}
+function saveCheck(kind, result) {
+  if (result.failed || !VERDICT_LABELS[result.verdict]) return;
+  const checks = readChecks();
+  checks.total += 1;
+  if (result.verdict === "likely_scam") checks.scams += 1;
+  const { verdict, headline, next_step, ai } = result;
+  const reasons = result.reasons || result.findings.map((f) => `${f.label}: ${f.explanation}`);
+  checks.list.unshift({ kind, at: Date.now(), result: { verdict, headline, reasons, next_step, ai } });
+  checks.list.length = Math.min(checks.list.length, MAX_CHECKS);
+  try { store.set("checks", JSON.stringify(checks)); } catch { /* storage is full; the answer still shows */ }
+}
+const scamsCaught = (n) => `${n} scam${n === 1 ? "" : "s"} caught`;
+function renderTally() {
+  const { total, scams } = readChecks();
+  if (!total) return void ($("tally").textContent = "Your checks will show here");
+  const caught = document.createElement("b");
+  caught.textContent = scamsCaught(scams);
+  caught.className = scams ? "caught" : "";
+  $("tally").replaceChildren(`${total} checked, `, caught);
+}
+function dayLabel(time) {
+  const midnight = new Date().setHours(0, 0, 0, 0);
+  const days = Math.round((midnight - new Date(time).setHours(0, 0, 0, 0)) / 86400000);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  return new Date(time).toLocaleDateString("en-US", days < 7 ? { weekday: "long" } : { month: "long", day: "numeric" });
+}
+function renderChecks() {
+  const { total, scams, list } = readChecks();
+  $("checks-title").textContent = total ? scamsCaught(scams) : "Nothing checked yet";
+  $("checks-lead").textContent = total ? `${total} thing${total === 1 ? "" : "s"} checked` : "Your answers will be kept here.";
+  $("checks-start").hidden = !!total;
+  $("checks-hint").hidden = $("checks-clear").hidden = !total;
+  $("checks-clear").textContent = "Clear this list";
+  $("checks-list").replaceChildren(...list.map(({ kind, at, result }) => {
+    const row = document.createElement("button");
+    row.className = "row check";
+    row.innerHTML = `<i class="dot ${VERDICT_TONES[result.verdict]}"><svg class="icon" aria-hidden="true"><use href="#i-${VERDICT_ICONS[result.verdict]}"/></svg></i>
+      <span><b></b><small></small></span><svg class="icon chev" aria-hidden="true"><use href="#i-next"/></svg>`;
+    row.querySelector("b").textContent = kind;
+    row.querySelector("small").textContent = `${VERDICT_LABELS[result.verdict]}, ${dayLabel(at)}`;
+    row.addEventListener("click", () => renderResult(result, "checks"));
+    return row;
+  }));
+}
+$("checks-clear").addEventListener("click", (e) => {
+  if (e.target.textContent !== "Tap again to clear") return void (e.target.textContent = "Tap again to clear");
+  store.set("checks", "");
+  renderChecks();
+});
 
 // ---------- Safe word ----------
 function renderSafeWord() {
@@ -140,6 +242,7 @@ function shrinkImage(file, maxSide = 1600) {
 
 // ---------- Checking ----------
 async function runCheck(payload) {
+  $("waiting-note").textContent = payload.text || "";
   show("waiting");
   let result;
   try {
@@ -155,33 +258,40 @@ async function runCheck(payload) {
     }
   } catch {
     result = {
+      failed: true,
       verdict: "be_careful",
       headline: "We couldn't check this one.",
       reasons: ["Your phone may not be connected to the internet."],
       next_step: "Don't tap any links or send money. Ask your trusted person to look at it.",
     };
   }
+  saveCheck(payload.kind === "call" ? "Phone call" : payload.image ? "Screenshot" : "Message", result);
   renderResult(result);
+  if (result.verdict === "likely_scam" && navigator.vibrate) navigator.vibrate([120, 80, 120]);
 }
 
 function alertInline(message) {
   const prev = history.pop() || "home";
   show(prev, { push: false });
-  let note = $(prev).querySelector(".error");
+  showError(prev, message);
+}
+
+function showError(screen, message) {
+  let note = $(screen).querySelector(".error");
   if (!note) {
     note = document.createElement("p");
     note.className = "error";
     note.setAttribute("role", "alert");
-    $(prev).querySelector(".sheet").prepend(note);
+    $(screen).querySelector(".sheet").prepend(note);
   }
   note.textContent = message;
 }
 
-function renderResult(r) {
+function renderResult(r, backTo = "home") {
   const verdict = VERDICT_LABELS[r.verdict] ? r.verdict : "be_careful";
   setTone(VERDICT_TONES[verdict]);
-  $("verdict").textContent = VERDICT_LABELS[verdict];
-  $("verdict-icon").setAttribute("href", `#i-${VERDICT_ICONS[verdict]}`);
+  $("verdict").textContent = VERDICT_TITLES[verdict];
+  setOwl($("result-owl"), VERDICT_MOODS[verdict]);
   $("result-headline").textContent = r.headline;
   const list = $("result-reasons");
   list.replaceChildren(...r.reasons.map((reason) => {
@@ -199,7 +309,7 @@ function renderResult(r) {
   }
   show("result");
   history.length = 0;
-  history.push("home");
+  history.push(backTo);
 }
 
 $("check-message").addEventListener("click", () => {
@@ -356,6 +466,7 @@ async function runScan({ dataUrl, image }) {
     }
   } catch {
     result = {
+      failed: true,
       verdict: "be_careful",
       headline: "We couldn't scan this one.",
       next_step: "Your phone may not be connected to the internet. Don't tap links or send money; ask your trusted person.",
@@ -363,6 +474,7 @@ async function runScan({ dataUrl, image }) {
     };
   }
   $("scanner").classList.remove("scanning");
+  saveCheck("Camera scan", result);
   showScan(result);
 }
 
@@ -483,4 +595,5 @@ async function renderShortcutSetup() {
 // ---------- Start ----------
 $("tip-text").textContent = TIPS[Math.floor(Date.now() / (7 * 24 * 3600 * 1000)) % TIPS.length];
 updateTrustedButtons();
+renderTally();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");

@@ -2,7 +2,9 @@
 
 A phone-friendly web app that helps older adults check whether a text, email, pop-up or phone call is a scam. It installs on the phone's home screen like an app.
 
-Features: **Live scam scanner** (point the camera at a message, pop-up or letter and the dangerous parts light up with labeled boxes), **Is this a scam?** checker (check a message by pasting it or adding a screenshot, or answer questions about a phone call), **Family safe word**, and **Call my trusted person**. The safe word and trusted contact are stored only on the phone.
+Features: **Live scam scanner** (point the camera at a message, pop-up or letter and the dangerous parts light up with labeled boxes), **Is this a scam?** checker (check a message by pasting it or adding a screenshot, or answer questions about a phone call), **Family safe word**, **Call my trusted person** (with their photo), and a list of **past checks**. The safe word, trusted person and past answers are stored only on the phone; the messages and pictures that were checked are not kept.
+
+Ollie the owl (`public/owl.js`) reacts to each answer. `setOwl(element, mood)` takes `calm`, `look`, `happy`, `unsure` or `alarm`.
 
 ## Run it
 

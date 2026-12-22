@@ -45,6 +45,7 @@ const OUTPUT_SCHEMA = {
 
 // Shown when the check can't be completed. Leans cautious on purpose.
 export const UNSURE_RESULT = {
+  failed: true, // not a real answer, so the app leaves it out of the past checks
   verdict: "be_careful",
   headline: "We couldn't check this one.",
   reasons: ["Something went wrong while checking, so we can't say if it's safe."],
