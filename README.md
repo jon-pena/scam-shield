@@ -1,10 +1,30 @@
-# Scam Shield (prototype)
+# Scam Shield
 
-A phone-friendly web app that helps older adults check whether a text, email, pop-up or phone call is a scam. It installs on the phone's home screen like an app.
+**A phone app that tells older adults whether a text, email, screenshot or phone call is a scam, and what to do next.**
 
-Features: **Live scam scanner** (point the camera at a message, pop-up or letter and the dangerous parts light up with labeled boxes), **Is this a scam?** checker (check a message by pasting it or adding a screenshot, or answer questions about a phone call), **Family safe word**, **Call my trusted person** (with their photo), and a list of **past checks**. The safe word, trusted person and past answers are stored only on the phone; the messages and pictures that were checked are not kept.
+[Try it live](https://scam-shield-ck0m.onrender.com) (the free server sleeps, so the first load can take a minute) · Built with JavaScript, Node.js and the Claude API
 
-Ollie the owl (`public/owl.js`) reacts to each answer. `setOwl(element, mood)` takes `calm`, `look`, `happy`, `unsure` or `alarm`.
+| Home | Pick what to check | The answer |
+|---|---|---|
+| ![Home screen](docs/home.png) | ![Choices: camera, message or phone call](docs/choose.png) | ![A scam warning with reasons and a next step](docs/result.png) |
+
+_Screenshots use the built-in demo mode._
+
+## What it does
+
+- **Live scam scanner:** point the camera at a message, pop-up or letter and the dangerous parts light up with labeled boxes.
+- **Is this a scam?** Paste a message, add a screenshot, or answer a few questions about a phone call.
+- **Family safe word** and **Call my trusted person**, one tap away.
+- **iPhone shortcut** that checks a screenshot without opening the app.
+
+## Decisions worth a look
+
+- **It fails safe.** If the AI declines or something breaks, the app says "Be careful". It never falls back to "Looks safe".
+- **Private by design.** The safe word, trusted person and past answers stay on the phone. Checked messages and pictures aren't kept.
+- **Spending is capped.** The server limits checks per person and per day, and the API key never reaches the phone.
+- **It's tested.** Automated tests cover the checker, the scanner and the answer cards (`npm test`).
+
+It started from a written spec, and I built it with Claude Code.
 
 ## Run it
 
